@@ -66,7 +66,7 @@ pyasn1_modules==0.4.2
 pycodestyle==2.9.1
 pycparser==2.21
 pydantic==1.10.9
-PyKCS11==1.5.17
+PyKCS11==1.5.21
 pylint==2.15.5
 pylint-django==2.5.3
 pylint-plugin-utils==0.7

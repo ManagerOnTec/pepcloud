@@ -13,7 +13,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: builder ──────────────────────────────────────────────────────────
-FROM python:3.12-slim AS builder
+FROM python:3.10-slim AS builder
 
 # Evita bytecode .pyc e garante logs imediatos no stdout
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -31,10 +31,12 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential \
         libpq-dev \
+        default-libmysqlclient-dev \
+        pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
 # Copia apenas os arquivos de requirements para aproveitar o cache de camadas
-COPY requirements/ requirements/
+COPY requirements.txt ./requirements.txt
 
 # Instala dependências em /install para copiar no stage runtime
 # (--no-compile: sem .pyc no stage, Python regenera no primeiro boot;
@@ -43,7 +45,7 @@ RUN pip install --prefix=/install --no-compile -r requirements.txt
 
 
 # ── Stage 2: runtime ──────────────────────────────────────────────────────────
-FROM python:3.12-slim AS runtime
+FROM python:3.10-slim AS runtime
 
 # Variáveis de ambiente para produção
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -75,6 +77,8 @@ COPY --chown=appuser:appuser . .
 # mas prod.py precisa ser importado sem UndefinedValueError.
 # Executamos como root para garantir a escrita, depois ajustamos o dono.
 RUN SECRET_KEY=build-only-not-used \
+    FERNET_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+    DEBUG=True \
     EMAIL_HOST=stub \
     EMAIL_PORT=587 \
     EMAIL_USE_TLS=True \

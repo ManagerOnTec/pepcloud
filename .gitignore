@@ -140,3 +140,6 @@ docs/
 
 # Backups manuais do banco SQLite
 db.sqlite3.bak*
+
+# Configuração de ambiente real do Cloud Run (não versionar)
+/gcp/cloudrun.env.yaml
