@@ -10,14 +10,14 @@ copiando o modelo `gcp/cloudrun.env.yaml.example`.
 - `DEBUG=False`: ativa o caminho de produção do `settings.py`.
 - `ALLOWED_HOSTS`: nomes DNS separados por vírgula, sem `https://`. O projeto
   deriva `CSRF_TRUSTED_ORIGINS` desses nomes usando HTTPS.
-- `USE_SQLITE=False`: seleciona MySQL para produção.
-- `DB_NAME`, `DB_USER`, `DB_HOST`, `DB_PORT` e `DB_SOCKET`: conexão com Cloud
-  SQL. Use o nome de conexão da instância em `DB_SOCKET` e configure a mesma
-  instância em `--add-cloudsql-instances`.
+- `USE_SQLITE=False`: seleciona PostgreSQL para produção. Quando `DEBUG=False`,
+  SQLite também fica desativado por padrão caso `USE_SQLITE` seja omitido.
+- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` e `DB_SSLMODE`:
+  use os dados de conexão do Neon. `DB_HOST` é apenas o hostname, sem
+  `postgresql://`; a porta padrão é `5432` e o SSL padrão é `require`.
+  `DB_PASSWORD` deve ser armazenada no Secret Manager.
 - `GS_PROJECT_ID` e `GS_BUCKET_NAME`: projeto e bucket do Cloud Storage.
-- `REDIS_URL`: atualmente obrigatório pelo `settings.py` quando `DEBUG=False`.
-  A configuração ativa de cache Redis está comentada; se não houver Redis em
-  uso, remova essa exigência no código em vez de apontar para um endereço falso.
+- Redis não é necessário: o projeto não usa cache Redis ativo.
 - `CREATE_SUPERUSER=1`, `DJANGO_SUPERUSER_USERNAME=admin` e
   `DJANGO_SUPERUSER_EMAIL=admin@pepcloud.com.br`: criam a conta inicial no
   primeiro start, com senha padrão `admin`. Faça login como `admin` e troque
@@ -39,15 +39,13 @@ Crie no Secret Manager e associe ao serviço Cloud Run:
 - `FERNET_KEY`
 - `DB_PASSWORD`
 
-Se a URL do Redis contiver senha, guarde também `REDIS_URL` no Secret Manager,
-remova essa chave do YAML e associe-a como variável secreta. Não altere a
-`FERNET_KEY` após dados terem sido cifrados com ela: os dados antigos deixam
-de poder ser decifrados.
+Não altere a `FERNET_KEY` após dados terem sido cifrados com ela: os dados
+antigos deixam de poder ser decifrados.
 
 Não configure `GCP_SERVICE_ACCOUNT_JSON_BASE64` no Cloud Run. Atribua uma
 service account ao serviço e use Application Default Credentials. Dê a essa
-identidade acesso aos segredos, permissão `Cloud SQL Client` e acesso de
-leitura/escrita ao bucket, conforme necessário.
+identidade acesso aos segredos e acesso de leitura/escrita ao bucket,
+conforme necessário. O banco Neon não usa a integração Cloud SQL.
 
 ## Preparar e publicar a configuração
 
@@ -59,10 +57,9 @@ leitura/escrita ao bucket, conforme necessário.
 
 2. Crie os segredos no Secret Manager e conceda à service account do Cloud Run
    acesso `Secret Manager Secret Accessor`.
-3. Configure Memorystore e um VPC connector se for usar `REDIS_URL` com IP
-   privado. O Cloud SQL deve estar acessível pelo Cloud Run.
-4. Faça o deploy, substituindo os valores de projeto, região, service account,
-   instância SQL e VPC connector:
+3. Configure a saída de rede do Cloud Run para alcançar o endpoint Neon na
+   porta `5432`. Se todo o tráfego sair por uma VPC, configure Cloud NAT.
+4. Faça o deploy, substituindo os valores de projeto, região e service account:
 
    ```sh
    gcloud run deploy pepcloud \
@@ -72,9 +69,6 @@ leitura/escrita ao bucket, conforme necessário.
      --service-account SERVICE_ACCOUNT_EMAIL \
      --env-vars-file gcp/cloudrun.env.yaml \
      --set-secrets SECRET_KEY=pepcloud-secret-key:latest,FERNET_KEY=pepcloud-fernet-key:latest,DB_PASSWORD=pepcloud-db-password:latest \
-     --add-cloudsql-instances PROJECT_ID:REGION:INSTANCE_ID \
-     --vpc-connector VPC_CONNECTOR_NAME \
-     --vpc-egress private-ranges-only \
      --port 8080
    ```
 

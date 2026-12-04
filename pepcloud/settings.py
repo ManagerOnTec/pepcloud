@@ -12,10 +12,7 @@ import base64
 import json
 import logging
 import logging.config
-import ssl
 from dotenv import load_dotenv  # Biblioteca para ler o .env
-import redis
-from django.core.cache import cache
 
 
 # --- CONFIGURAÇÃO PARA GCP E PROXY ---
@@ -81,39 +78,6 @@ LOGGING = {
     },
 }
 
-
-# ==========================================================
-# REDIS (PADRÃO GCP)
-# ==========================================================
-
-# --- HEROKU (comentado) ---
-REDIS_URL = os.getenv('REDIS_URL', None)
-if not REDIS_URL and not DEBUG:
-    raise ValueError(
-        "Variável de ambiente REDIS_URL não definida. Verifique o add-on Heroku Redis.")
-elif not REDIS_URL and DEBUG:
-    # Para desenvolvimento local, você pode definir um padrão ou usar o .env
-    REDIS_URL = os.environ.get(
-        'LOCAL_REDIS_URL', 'redis://localhost:6379/0')  # Exemplo para local
-
-
-"""
-CACHES = {
-    "default": {
-        "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": os.environ.get("REDIS_URL"),  # rediss://...
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
-            "SSL": True,
-            "CONNECTION_POOL_KWARGS": {
-                "ssl_cert_reqs": ssl.CERT_NONE,  # <- aceita cert. autoassinado
-                "ssl_check_hostname": False,     # <- desabilita checagem de host
-            },
-        },
-    }
-}
-
-"""
 
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_CACHE_ALIAS = "default"
@@ -246,7 +210,7 @@ WSGI_APPLICATION = 'pepcloud.wsgi.application'
 #     'default': dj_database_url.config(conn_max_age=600, ssl_require=True)
 # }
 
-USE_SQLITE = config("USE_SQLITE", default=True, cast=bool)
+USE_SQLITE = config("USE_SQLITE", default=DEBUG, cast=bool)
 
 if USE_SQLITE:
     DATABASES = {
@@ -258,15 +222,14 @@ if USE_SQLITE:
 else:
     DATABASES = {
         "default": {
-            "ENGINE": "django.db.backends.mysql",
+            "ENGINE": "django.db.backends.postgresql",
             "NAME": config("DB_NAME"),
             "USER": config("DB_USER"),
             "PASSWORD": config("DB_PASSWORD"),
             "HOST": config("DB_HOST"),
-            "PORT": config("DB_PORT", default="3306"),
+            "PORT": config("DB_PORT", default="5432"),
             "OPTIONS": {
-                "unix_socket": config("DB_SOCKET", default=""),
-                "charset": "utf8mb4",
+                "sslmode": config("DB_SSLMODE", default="require"),
             },
         }
     }

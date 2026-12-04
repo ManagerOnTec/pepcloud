@@ -26,13 +26,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Instala dependências de compilação (libpq-dev para psycopg2)
+# Instala dependências de compilação para psycopg2
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential \
         libpq-dev \
-        default-libmysqlclient-dev \
-        pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
 # Copia apenas os arquivos de requirements para aproveitar o cache de camadas
@@ -57,7 +55,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Instala apenas a runtime lib do PostgreSQL (menor que o dev package)
+# Instala apenas a biblioteca de runtime do PostgreSQL
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpq5 \
