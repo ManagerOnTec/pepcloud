@@ -12,10 +12,9 @@ copiando o modelo `gcp/cloudrun.env.yaml.example`.
   deriva `CSRF_TRUSTED_ORIGINS` desses nomes usando HTTPS.
 - `USE_SQLITE=False`: seleciona PostgreSQL para produção. Quando `DEBUG=False`,
   SQLite também fica desativado por padrão caso `USE_SQLITE` seja omitido.
-- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` e `DB_SSLMODE`:
-  use os dados de conexão do Neon. `DB_HOST` é apenas o hostname, sem
-  `postgresql://`; a porta padrão é `5432` e o SSL padrão é `require`.
-  `DB_PASSWORD` deve ser armazenada no Secret Manager.
+- `DATABASE_URL`: URL PostgreSQL copiada do Neon, incluindo usuário, senha,
+  host, banco e parâmetros SSL. Armazene a URL completa no Secret Manager;
+  o Django a converte para a configuração PostgreSQL e exige SSL.
 - `GS_PROJECT_ID` e `GS_BUCKET_NAME`: projeto e bucket do Cloud Storage.
 - Redis não é necessário: o projeto não usa cache Redis ativo.
 - `CREATE_SUPERUSER=1`, `DJANGO_SUPERUSER_USERNAME=admin` e
@@ -37,7 +36,7 @@ Crie no Secret Manager e associe ao serviço Cloud Run:
 
 - `SECRET_KEY`
 - `FERNET_KEY`
-- `DB_PASSWORD`
+- `DATABASE_URL` (URL de conexão do Neon)
 
 Não altere a `FERNET_KEY` após dados terem sido cifrados com ela: os dados
 antigos deixam de poder ser decifrados.
@@ -68,7 +67,7 @@ conforme necessário. O banco Neon não usa a integração Cloud SQL.
      --image managerontec/pepcloud:latest \
      --service-account SERVICE_ACCOUNT_EMAIL \
      --env-vars-file gcp/cloudrun.env.yaml \
-     --set-secrets SECRET_KEY=pepcloud-secret-key:latest,FERNET_KEY=pepcloud-fernet-key:latest,DB_PASSWORD=pepcloud-db-password:latest \
+     --set-secrets SECRET_KEY=pepcloud-secret-key:latest,FERNET_KEY=pepcloud-fernet-key:latest,DATABASE_URL=pepcloud-neon-database-url:latest \
      --port 8080
    ```
 

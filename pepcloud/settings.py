@@ -4,6 +4,7 @@ from sqlite3 import IntegrityError
 from django.contrib.messages import constants
 from pathlib import Path
 import os
+import dj_database_url
 from decouple import config, Csv
 
 from datetime import timedelta
@@ -201,14 +202,8 @@ WSGI_APPLICATION = 'pepcloud.wsgi.application'
 
 
 # ==========================================================
-# DATABASE (REMOVIDO DJ_DATABASE_URL DO HEROKU)
+# DATABASE (SQLite local ou PostgreSQL Neon)
 # ==========================================================
-
-# --- HEROKU (comentado) ---
-# import dj_database_url
-# DATABASES = {
-#     'default': dj_database_url.config(conn_max_age=600, ssl_require=True)
-# }
 
 USE_SQLITE = config("USE_SQLITE", default=DEBUG, cast=bool)
 
@@ -220,19 +215,30 @@ if USE_SQLITE:
         }
     }
 else:
+    # Neon: use DATABASE_URL como segredo no ambiente de produção.
     DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": config("DB_NAME"),
-            "USER": config("DB_USER"),
-            "PASSWORD": config("DB_PASSWORD"),
-            "HOST": config("DB_HOST"),
-            "PORT": config("DB_PORT", default="5432"),
-            "OPTIONS": {
-                "sslmode": config("DB_SSLMODE", default="require"),
-            },
-        }
+        "default": dj_database_url.parse(
+            config("DATABASE_URL"),
+            conn_max_age=60,
+            ssl_require=True,
+        )
     }
+    DATABASES["default"]["PORT"] = DATABASES["default"]["PORT"] or "5432"
+
+    # Alternativa: conexão PostgreSQL por variáveis separadas (sem DATABASE_URL).
+    # DATABASES = {
+    #     "default": {
+    #         "ENGINE": "django.db.backends.postgresql",
+    #         "NAME": config("DB_NAME"),
+    #         "USER": config("DB_USER"),
+    #         "PASSWORD": config("DB_PASSWORD"),
+    #         "HOST": config("DB_HOST"),
+    #         "PORT": config("DB_PORT", default="5432"),
+    #         "OPTIONS": {
+    #             "sslmode": config("DB_SSLMODE", default="require"),
+    #         },
+    #     }
+    # }
 
 
 # ==========================================================
