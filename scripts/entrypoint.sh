@@ -15,16 +15,16 @@
 set -e
 
 echo "==> Aguardando banco de dados ficar disponível..."
-# Retry com limite: 30 tentativas × 2s = 60s. Diferente de "|| true",
+# Retry com limite: 90 tentativas × 2s = 180s. Diferente de "|| true",
 # uma falha REAL de credencial/redes não é mascarada — o container morre
 # com mensagem clara em vez de o migrate quebrar depois.
 i=0
 CHECK_LOG=/tmp/db-check.log
 until python manage.py check --database default >"$CHECK_LOG" 2>&1; do
     i=$((i + 1))
-    if [ "$i" -ge 30 ]; then
+    if [ "$i" -ge 90 ]; then
         cat "$CHECK_LOG" >&2
-        echo "ERRO: banco de dados não ficou disponível em 60s." >&2
+        echo "ERRO: banco de dados não ficou disponível em 180s." >&2
         exit 1
     fi
     sleep 2
