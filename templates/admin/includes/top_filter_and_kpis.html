@@ -152,10 +152,12 @@
     <div class="top-filter-row top-filter-selects">
       {% for sub in top_dropdown_subfilters %}
         {% if sub.is_clear %}
-          {# Botão "Limpar filtros": zera SÓ os parâmetros da barra de topo
-             e preserva busca/laterais, que têm filtros próprios. #}
+          {# Botão "Limpar filtros do topo": mesma função do botão rápido do
+             header e do painel lateral — passa pelo middleware
+             (?limpar_filtros=1) e limpa TUDO: filtros de topo, busca,
+             filtros laterais e sessão da tela. #}
           <a href="{{ sub.options.0.value }}" class="top-preset-btn"
-             title="Zera mês, idade, tipo e sexo (mantém a busca e os filtros laterais)">
+             title="Limpa TODOS os filtros desta listagem: topo, busca, laterais e os gravados na sessão">
             <i class="fas fa-eraser"></i>
             <span>{{ sub.options.0.label }}</span>
           </a>

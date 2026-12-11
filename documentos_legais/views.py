@@ -21,7 +21,7 @@ from django_filters import rest_framework as filters
 from admin_cadastros.forms import PessoaDetailForm
 from atendimentos.models import Atendimento
 from dominios.choices import status_choices
-from dominios.utils import CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, calcular_idade
+from dominios.utils import CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, avisar_filtros_aplicados, calcular_idade
 from .forms import DocumentoLegalInternacaoForm
 from .models import DocumentoLegalInternacao, ModeloDocumentoLegal, TipoDocumentoLegal
 from .services import render_documento_html, atualizar_pdf_documento
@@ -201,6 +201,14 @@ class DocumentoLegalListView(AtendimentoDocumentoLegalMixin, ListView):
 
         params.setdefault('status', 'A')
         self.filter = DocumentoLegalFilter(params, queryset=queryset)
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados
+        # (status padrão 'A' sozinho não é recorte escolhido pelo usuário).
+        _ativos = {
+            k: v for k, v in params.items()
+            if k not in ('status', 'limpar', 'page') and v
+        }
+        if _ativos:
+            avisar_filtros_aplicados(self.request, _ativos)
         return self.filter.qs
 
     def get_context_data(self, **kwargs):

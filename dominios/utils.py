@@ -1955,3 +1955,30 @@ class ExclusaoEmLoteComRegrasMixin:
                 not self.has_delete_permission(request):
             actions.pop('excluir_selecionados', None)
         return actions
+
+
+# ===========================================================================
+# MENSAGEM PADRÃO DE "FILTROS APLICADOS" (listagens próprias — UI/UX)
+# ===========================================================================
+MSG_FILTROS_APLICADOS = (
+    'Filtros aplicados: a lista abaixo mostra SOMENTE os registros que '
+    'atendem ao recorte escolhido. Para ver outros registros, aplique outro '
+    'filtro ou clique em "Limpar" para remover todos os filtros.'
+)
+
+
+def avisar_filtros_aplicados(request, filtros, campo_limpeza='limpar'):
+    """Envia à tela a mensagem padrão de filtros aplicados.
+
+    `filtros`: dict dos filtros EFETIVAMENTE aplicados (ex.: self.filtros_sessao).
+    Só emite a mensagem quando existe pelo menos um filtro ativo — a listagem
+    sem filtro nenhum não precisa do aviso. Usar nas ListView próprias logo
+    após calcular os filtros (get_queryset ou get_context_data).
+    """
+    ativos = {
+        chave: valor for chave, valor in (filtros or {}).items()
+        if valor not in (None, '') and chave != campo_limpeza
+    }
+    if ativos:
+        messages.info(request, MSG_FILTROS_APLICADOS)
+    return ativos

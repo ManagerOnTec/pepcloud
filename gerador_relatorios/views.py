@@ -13,6 +13,7 @@ from django.urls import reverse, reverse_lazy
 import json
 
 from admin_cadastros.models import Estabelecimento
+from dominios.utils import avisar_filtros_aplicados
 from .forms import RelatorioForm
 from .models import RelatorioPersonalizado
 from .services import (
@@ -66,6 +67,8 @@ def relatorios_listar(request):
     busca = (params.get('busca') or '').strip()
     if busca:
         relatorios = relatorios.filter(nome__icontains=busca)
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados.
+        avisar_filtros_aplicados(request, {'busca': busca})
 
     contexto = _contexto_base(request, 'Lista de Relatórios')
     estabelecimento_id = request.session.get('estabelecimento_id')

@@ -625,9 +625,9 @@ class PessoaAdmin(AdminDashboardAndTopFilterMixin, ExportToXLSMixin,
             {'label': 'Tipo', 'options': opcoes_tipo},
             {'label': 'Sexo', 'options': opcoes_sexo},
             {'label': 'Limpar filtros do topo', 'is_clear': True,
-             'options': [{'value': self._url_sem(
-                 request, self._TOP_PARAMS_GRUPO),
-                 'label': 'Limpar todos os filtros', 'selected': False}]},
+             'options': [{'value': f'{request.path}?limpar_filtros=1',
+                          'label': 'Limpar todos os filtros',
+                          'selected': False}]},
         ]
 
     # ------------------------------------------------------------------
@@ -926,10 +926,9 @@ class EmpresaAdmin(AdminDashboardAndTopFilterMixin, ExportToXLSMixin,
             {'label': 'UF', 'options': opcoes_uf},
             {'label': 'Cidade', 'options': opcoes_cidade},
             {'label': 'Limpar filtros do topo', 'is_clear': True,
-             'options': [{'value': self._url_sem(
-                 request, ('tipo', 'estado__id__exact',
-                           'cidade__id__exact', 'status')),
-                 'label': 'Limpar todos os filtros', 'selected': False}]},
+             'options': [{'value': f'{request.path}?limpar_filtros=1',
+                          'label': 'Limpar todos os filtros',
+                          'selected': False}]},
         ]
 
     # ------------------------------------------------------------------

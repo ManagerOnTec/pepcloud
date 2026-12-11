@@ -297,6 +297,14 @@ class DocumentoLegalInternacaoForm(forms.ModelForm):
         instance.tipo_documento = self.cleaned_data['tipo_documento']
         instance.modelo_documento = self.cleaned_data['modelo_documento']
 
+        # GERA O CÓDIGO ANTES DE GRAVAR QUALQUER ARQUIVO: o upload_to dos campos
+        # de imagem (assinatura, selfie, foto do documento) monta o caminho com
+        # `codigo_documento`. Se o arquivo for gravado antes do `save()` do modelo,
+        # o código ainda está vazio e o arquivo vai para a pasta "pendente"
+        # (caminho inconsistente com o PDF, que é gerado depois, já com código).
+        if not instance.codigo_documento:
+            instance.codigo_documento = uuid.uuid4().hex[:16].upper()
+
         if self._exige_assinatura_responsavel():
             assinatura_data = self.cleaned_data.get('assinatura_data')
             if assinatura_data:
@@ -331,5 +339,10 @@ class DocumentoLegalInternacaoForm(forms.ModelForm):
 
         if commit:
             instance.save()
+            # Fallback: se por algum motivo o código ficou vazio até aqui
+            # (gravação direta fora do form), corrige antes de gravar arquivos.
+            if not instance.codigo_documento:
+                instance.codigo_documento = uuid.uuid4().hex[:16].upper()
+                instance.save(update_fields=['codigo_documento'])
 
         return instance

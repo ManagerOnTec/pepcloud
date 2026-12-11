@@ -18,6 +18,7 @@ from admin_cadastros.models import Ala, Estabelecimento, Leito, Local, Setor
 from atendimentos.models import Atendimento
 from dominios.utils import (
     CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin,
+    avisar_filtros_aplicados,
 )
 
 from .forms import (
@@ -279,6 +280,8 @@ class LeitoMapView(
             initial=self.filtros_sessao, estabelecimento=estabelecimento)
         context['gl_filters'] = self.filtros_sessao
         context['filter'] = self.filtros_sessao
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados.
+        avisar_filtros_aplicados(self.request, self.filtros_sessao)
         context['querystring'] = _querystring_filtros(self.filtros_sessao)
         context['is_paginated'] = True
         context['today'] = timezone.localdate()

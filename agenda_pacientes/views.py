@@ -35,6 +35,7 @@ from atendimentos.models import Atendimento
 from dominios.utils import (
     CustomPermissionRequiredMixin,
     FilterObjectsByEstabelecimentoMixin,
+    avisar_filtros_aplicados,
     calcular_idade,
 )
 
@@ -255,6 +256,8 @@ class AgendaPacienteListView(
         ).count()
         context['agenda_filters'] = self.filtros_sessao
         context['filter'] = self.filtros_sessao
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados.
+        avisar_filtros_aplicados(self.request, self.filtros_sessao)
         context['querystring'] = _querystring_filtros(self.filtros_sessao)
         context['is_paginated'] = True
         context['today'] = timezone.localdate()

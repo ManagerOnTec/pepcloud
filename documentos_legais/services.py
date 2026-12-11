@@ -191,11 +191,14 @@ def html_to_flowables(html_content, body_style):
 
 def _scaled_reportlab_image(file_field, max_width_mm=80, max_height_mm=55):
     # Em produção (GCS) os arquivos não existem localmente: FieldFile.path
-    # levanta erro. Ler sempre os bytes pelo storage e usar ImageReader,
-    # que funciona igualmente com FileSystemStorage e GoogleCloudStorage.
+    # levanta erro. Ler sempre os bytes pelo storage e passar o buffer BytesIO
+    # DIRETAMENTE ao platypus.Image (ele cria o ImageReader internamente).
+    # Envelopar em ImageReader aqui levanta TypeError no Cloud Run:
+    # "expected str, bytes or os.PathLike object, not ImageReader"
+    # (os.path.splitext não aceita ImageReader como filename).
     with file_field.open('rb') as arquivo_imagem:
         dados_imagem = arquivo_imagem.read()
-    image = Image(ImageReader(BytesIO(dados_imagem)))
+    image = Image(BytesIO(dados_imagem))
     max_width = max_width_mm * mm
     max_height = max_height_mm * mm
     ratio = min(max_width / image.drawWidth, max_height / image.drawHeight)

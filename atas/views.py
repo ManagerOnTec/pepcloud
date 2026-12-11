@@ -58,7 +58,7 @@ from django.utils.http import urlencode
 from datetime import datetime
 from .models import Atas
 from django.http import FileResponse
-from dominios.utils import AccessDenied, AnexoDisponivelListMixin, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
+from dominios.utils import AccessDenied, AnexoDisponivelListMixin, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin, avisar_filtros_aplicados
 from django.db.models import F
 from django.conf import settings
 from django_filters import rest_framework as filters
@@ -147,6 +147,14 @@ class AtasListView(AnexoDisponivelListMixin, LoginRequiredMixin, CustomPermissio
         # Remover parâmetro dt_alta se não estiver definido
 
         self.filter = AtasFilter(params, queryset=queryset)
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados
+        # (status padrão 'A' sozinho não é recorte escolhido pelo usuário).
+        _ativos = {
+            k: v for k, v in params.items()
+            if k not in ('status', 'limpar', 'page') and v
+        }
+        if _ativos:
+            avisar_filtros_aplicados(self.request, _ativos)
         return self.filter.qs
 
     def get_context_data(self, **kwargs):

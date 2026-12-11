@@ -22,6 +22,7 @@ from django.views.generic.edit import CreateView, UpdateView
 from admin_cadastros.models import Estabelecimento
 from dominios.utils import (
     CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin,
+    avisar_filtros_aplicados,
 )
 
 from .forms import (
@@ -258,6 +259,8 @@ class DocumentoListView(
         dados = _dados_filtros_documento(self.request)
         queryset, self.filtros_sessao = _aplicar_filtros_documento(
             queryset, dados)
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados.
+        avisar_filtros_aplicados(self.request, self.filtros_sessao)
         self.request.session['gtd_documento_filters'] = self.filtros_sessao
         return queryset
 
@@ -661,6 +664,8 @@ class TarefaListView(
         dados = _dados_filtros_tarefa(self.request)
         queryset, self.filtros_sessao = _aplicar_filtros_tarefa(
             queryset, dados)
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados.
+        avisar_filtros_aplicados(self.request, self.filtros_sessao)
         self.request.session['gtd_tarefa_filters'] = self.filtros_sessao
         return queryset
 

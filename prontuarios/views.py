@@ -49,7 +49,7 @@ from administracao_sistema.forms_logs import ProntuarioAcessosCreateForm
 from admin_prescricoes.models import HorarioRestritoPrescricao, InicioPlanoTerapeutico, IntervaloHoras, ParametrosPrescricao
 from prontuarios.models import Prescricao, ProdutoPrescricao
 from admin_evolucoes.models import ParametrosEvolucao, TextoPadrao
-from dominios.utils import AccessDenied, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, UserIsCreatorMixin, calcular_idade, parametros_prontuarios
+from dominios.utils import AccessDenied, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, UserIsCreatorMixin, avisar_filtros_aplicados, calcular_idade, parametros_prontuarios
 from admin_cadastros_assistenciais.models import CadastroProfissional
 from admin_cadastros.models import Estabelecimento
 from admin_cadastros.forms import PessoaDetailForm
@@ -613,6 +613,15 @@ class EvolucaoListView(LoginRequiredMixin, CustomPermissionRequiredMixin, Filter
         # Pass the updated GET request to the filter
         params.setdefault('status', 'A')
         self.filter = EvolucaoFilter(params, queryset=queryset)
+
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados
+        # (status padrão 'A' sozinho não é recorte escolhido pelo usuário).
+        _ativos = {
+            k: v for k, v in params.items()
+            if k not in ('status', 'limpar', 'page') and v
+        }
+        if _ativos:
+            avisar_filtros_aplicados(self.request, _ativos)
 
         return self.filter.qs
 

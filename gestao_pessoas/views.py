@@ -22,6 +22,7 @@ from django.views.generic.edit import CreateView, UpdateView
 from admin_cadastros.models import Estabelecimento, Pessoa
 from dominios.utils import (
     CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin,
+    avisar_filtros_aplicados,
 )
 
 from .forms import (
@@ -260,6 +261,8 @@ class FuncionarioListView(
             self.request, 'Gestão de Pessoas', 'Funcionários'))
         context['gp_filters'] = self.filtros_sessao
         context['filter'] = self.filtros_sessao
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados.
+        avisar_filtros_aplicados(self.request, self.filtros_sessao)
         # Filtros do menu lateral (padrão da Agenda: form crispy único).
         from .forms import FuncionarioFiltroForm
         context['filter_form'] = FuncionarioFiltroForm(

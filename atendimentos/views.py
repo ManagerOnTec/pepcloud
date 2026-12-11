@@ -59,7 +59,7 @@ from django.utils.http import urlencode
 from datetime import datetime
 from .models import Atendimento
 from django.http import FileResponse
-from dominios.utils import AccessDenied, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
+from dominios.utils import AccessDenied, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin, avisar_filtros_aplicados
 from django.db.models import F
 from django.conf import settings
 from admin_cadastros.forms import TipoAtendimentoOpForm
@@ -187,6 +187,14 @@ class AtendimentoListView(LoginRequiredMixin, CustomPermissionRequiredMixin, Fil
             params.pop('dt_alta')
 
         self.filter = AtendimentoFilter(params, queryset=queryset)
+        # UI/UX: avisa que a listagem está recortada pelos filtros aplicados
+        # (status padrão 'A' sozinho não é recorte escolhido pelo usuário).
+        _ativos = {
+            k: v for k, v in params.items()
+            if k not in ('status', 'limpar', 'page') and v
+        }
+        if _ativos:
+            avisar_filtros_aplicados(self.request, _ativos)
         return self.filter.qs
 
     def get_context_data(self, **kwargs):

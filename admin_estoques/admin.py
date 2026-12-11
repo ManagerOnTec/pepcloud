@@ -160,15 +160,10 @@ class GrupoAdmin(AdminDashboardAndTopFilterMixin, ExportToXLSMixin,
                 'label': tp.descricao,
                 'selected': str(tipo_atual) == str(tp.pk),
             })
-        params = request.GET.copy()
-        params.pop('p', None)
-        for chave in ('tipo_produto', 'medicamento', 'prescritivel'):
-            params.pop(chave, None)
         return [
             {'label': 'Tipo de produto', 'options': opcoes},
             {'label': 'Limpar filtros do topo', 'is_clear': True,
-             'options': [{'value': f'{request.path}?{params.urlencode()}'
-                                   if params else request.path,
+             'options': [{'value': f'{request.path}?limpar_filtros=1',
                           'label': 'Limpar todos os filtros',
                           'selected': False}]},
         ]
@@ -389,10 +384,9 @@ class ProdutoAdmin(AdminDashboardAndTopFilterMixin, ExportToXLSMixin,
             {'label': 'Classe', 'options': opcoes_classe},
             {'label': 'Via', 'options': opcoes_via},
             {'label': 'Limpar filtros do topo', 'is_clear': True,
-             'options': [{'value': self._url_sem(
-                 request, ('tipo_produto', 'grupo', 'classe', 'via',
-                           'medicamento', 'prescritivel', 'principio_ativo')),
-                 'label': 'Limpar todos os filtros', 'selected': False}]},
+             'options': [{'value': f'{request.path}?limpar_filtros=1',
+                          'label': 'Limpar todos os filtros',
+                          'selected': False}]},
         ]
 
     def get_queryset(self, request):
