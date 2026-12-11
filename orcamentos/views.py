@@ -59,7 +59,7 @@ from django.utils.http import urlencode
 from datetime import datetime
 from .models import Orcamentos
 from django.http import FileResponse
-from dominios.utils import AccessDenied, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
+from dominios.utils import AccessDenied, AnexoDisponivelListMixin, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
 from django.db.models import F
 from django.conf import settings
 
@@ -120,7 +120,7 @@ class OrcamentosFilter(filters.FilterSet):
             return queryset.filter(**{f'{name}__range': (start_day, end_day)})
 
 
-class OrcamentosListView(LoginRequiredMixin, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, ListView):
+class OrcamentosListView(AnexoDisponivelListMixin, LoginRequiredMixin, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, ListView):
     permission_required = 'orcamentos.view_orcamentos'
     template_name = "orcamentos/orcamentos_listar.html"
     model = Orcamentos

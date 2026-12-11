@@ -12,6 +12,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from admin_relatorios.models import GerenciadorRelatorioGeral, GerenciadorRelatorioPersonalizado, Relatorio
@@ -189,7 +190,12 @@ def html_to_flowables(html_content, body_style):
 
 
 def _scaled_reportlab_image(file_field, max_width_mm=80, max_height_mm=55):
-    image = Image(file_field.path)
+    # Em produção (GCS) os arquivos não existem localmente: FieldFile.path
+    # levanta erro. Ler sempre os bytes pelo storage e usar ImageReader,
+    # que funciona igualmente com FileSystemStorage e GoogleCloudStorage.
+    with file_field.open('rb') as arquivo_imagem:
+        dados_imagem = arquivo_imagem.read()
+    image = Image(ImageReader(BytesIO(dados_imagem)))
     max_width = max_width_mm * mm
     max_height = max_height_mm * mm
     ratio = min(max_width / image.drawWidth, max_height / image.drawHeight)
@@ -257,7 +263,13 @@ def gerar_pdf_documento_legal(documento, reservar_assinatura_digital=False):
     footer_data = None
 
     if gerenciador_relatorio:
-        logo_path = gerenciador_relatorio.logo_header.path if gerenciador_relatorio.logo_header else None
+        # Ler o logo pelo storage (bytes + ImageReader) para funcionar também
+        # no GCP/GCS, onde FieldFile.path não existe.
+        logo_reader = None
+        if gerenciador_relatorio.logo_header:
+            with gerenciador_relatorio.logo_header.open('rb') as arquivo_logo:
+                logo_reader = ImageReader(BytesIO(arquivo_logo.read()))
+        logo_path = logo_reader
         header_data = str(gerenciador_relatorio.dados_header) if gerenciador_relatorio.dados_header else None
         right_data = str(gerenciador_relatorio.dados_right_header) if gerenciador_relatorio.dados_right_header else None
         footer_data = str(gerenciador_relatorio.dados_footer) if gerenciador_relatorio.dados_footer else None

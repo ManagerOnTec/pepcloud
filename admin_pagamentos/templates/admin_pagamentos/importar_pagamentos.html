@@ -130,6 +130,32 @@
     <p>Envie uma nota fiscal ou boleto em PDF, uma NF-e em XML ou uma planilha Excel com
       colunas de Fornecedor, Data e Valor. O tipo padrão é Boleto; os dados e
       vínculos serão revisados antes da gravação.</p>
+
+    <div class="messagelist">
+      <div class="warning"><strong>Modelo de colunas por tipo de arquivo:</strong>
+        <ul>
+          <li><strong>PDF (Boleto / Nota Fiscal)</strong> — não precisa de modelo de
+            colunas: o layout é padronizado e os campos são extraídos
+            automaticamente (fornecedor, competência, vencimento, valor).</li>
+          <li><strong>XML (NF-e)</strong> — também padronizado; nenhuma configuração
+            de colunas é necessária.</li>
+          <li><strong>Planilha Excel (.xlsx/.xls) — colunas flexíveis, respeite
+            este modelo:</strong>
+            <ul>
+              <li><strong>Fornecedor</strong> — nome do pagador/fornecedor (1ª coluna reconhecida);</li>
+              <li><strong>Data</strong> — data do pagamento ou vencimento (dd/mm/aaaa ou aaaa-mm-dd);</li>
+              <li><strong>Valor</strong> — valor numérico (ponto ou vírgula decimal);</li>
+              <li>Opcionais: <strong>Competência</strong>, <strong>Forma de pagamento</strong>,
+                <strong>Observação</strong>, <strong>Classe de pagamento</strong> e
+                <strong>Estabelecimento</strong> — colunas ausentes serão preenchidas na revisão.</li>
+            </ul>
+            Cada aba mensal da planilha é detectada automaticamente; abas sem as
+            colunas mínimas (Fornecedor, Data, Valor) são ignoradas.</li>
+          <li>Arquivos .txt/.csv/.doc com colunas separadas por ";", vírgula ou
+            tabulação seguem o mesmo modelo da planilha Excel.</li>
+        </ul>
+        Confira sempre a prévia antes de confirmar a importação.</div>
+    </div>
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {{ form.non_field_errors }}

@@ -104,7 +104,7 @@
               </button>
             </form>
 
-            {% if orcamentos.anexo %}
+            {% if orcamentos.anexo_disponivel %}
             <!-- BOTÃO PARA VISUALIZAR ANEXO -->
             <a
               href="{{ orcamentos.anexo.url }}"
@@ -115,6 +115,8 @@
             >
               <i class="fas fa-paperclip"></i>
             </a>
+            {% elif orcamentos.anexo %}
+            <span class="text-muted small" role="status" title="Edite o orçamento para anexar o arquivo novamente.">Anexo indisponível</span>
             {% endif %}
             <!-- O e-mail permanece disponível mesmo sem anexo próprio. -->
             <a

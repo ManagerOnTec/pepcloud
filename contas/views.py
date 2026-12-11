@@ -11,6 +11,7 @@ from django.contrib.auth import authenticate, login, logout
 from dominios.utils import obter_permissoes_por_usuario
 from django.shortcuts import render
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -53,14 +54,12 @@ def _tem_perfil_com_estabelecimento(user):
     que escolher no `select_estabelecimento` — o admin entra direto no
     /admin. Com perfil e estabelecimento, o fluxo é o dos demais usuários.
     """
-    perfil = getattr(user, 'perfil', None)
-    if perfil is None:
-        return False
     try:
-        if perfil.estabelecimento.exists():
-            return True
-    except Exception:
+        perfil = user.perfil
+    except ObjectDoesNotExist:
         return False
+    if perfil.estabelecimento.exists():
+        return True
     return bool(perfil.estabelecimento_padrao_id)
 
 
@@ -75,6 +74,7 @@ def home(request):
     return render(request, 'contas/home.html', context)
 
 
+@transaction.atomic
 def login(request):
 
     # Destino solicitado (ex.: /admin/ vindo de /admin/login/?next=/admin/).
@@ -91,6 +91,13 @@ def login(request):
         'next': next_url,
 
     }
+
+    if request.method == 'GET' and next_url and not request.user.is_authenticated:
+        messages.warning(
+            request,
+            'Sua sessão expirou ou você precisa entrar para continuar. '
+            'Faça login novamente.',
+        )
 
     if request.user.is_authenticated:
         # Se o usuário já estiver logado, faça logout e redirecione para a página de login novamente
@@ -161,7 +168,7 @@ def login(request):
         try:
             perfil = user.perfil
             senha_alterada = perfil.senha_alterada
-        except Exception:
+        except ObjectDoesNotExist:
             messages.warning(
                 request, 'Perfil de usuário não liberado, contate o administrador do sistema!')
             return redirect('logout')

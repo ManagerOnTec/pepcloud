@@ -60,7 +60,7 @@ from django.utils.http import urlencode
 from datetime import datetime
 from .models import Oficios
 from django.http import FileResponse
-from dominios.utils import AccessDenied, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
+from dominios.utils import AccessDenied, AnexoDisponivelListMixin, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
 from django.db.models import F
 from django.conf import settings
 from django_filters import rest_framework as filters
@@ -121,7 +121,7 @@ class OficiosFilter(filters.FilterSet):
             return queryset.filter(**{f'{name}__range': (start_day, end_day)})
 
 
-class OficiosListView(LoginRequiredMixin, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, ListView):
+class OficiosListView(AnexoDisponivelListMixin, LoginRequiredMixin, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, ListView):
     permission_required = 'oficios.view_oficios'
     template_name = "oficios/oficios_listar.html"
     model = Oficios

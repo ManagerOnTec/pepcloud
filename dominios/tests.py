@@ -5,6 +5,7 @@ from zipfile import ZipFile
 from django.test import RequestFactory, SimpleTestCase
 from django.db import models
 from openpyxl import load_workbook
+from unittest.mock import Mock
 
 from admin_financeiro.models import MovimentoBancario
 from admin_faturas.dashboard import FaturasDashboardMixin
@@ -16,7 +17,37 @@ from admin_pagamentos.models import (
     AcordoPagamento, BaixaPagamento, Pagamento, PrePagamento,
 )
 from dominios.admin_dashboard_mixins import AdminDashboardAndTopFilterMixin
-from dominios.utils import ExportToXLSWithAttachmentsMixin
+from dominios.utils import AnexoDisponivelListMixin, ExportToXLSWithAttachmentsMixin
+
+
+class AnexoDisponivelListMixinTests(SimpleTestCase):
+    class ContextProvider:
+        def get_context_data(self, **kwargs):
+            return {'object_list': self.object_list}
+
+    class ListView(AnexoDisponivelListMixin, ContextProvider):
+        pass
+
+    def test_identifica_anexo_ausente_e_presente_sem_quebrar_sem_anexo(self):
+        storage = Mock()
+        storage.exists.side_effect = lambda name: name == 'anexos/atual.pdf'
+        registros = [
+            SimpleNamespace(anexo=SimpleNamespace(
+                name='anexos/removido.pdf', storage=storage)),
+            SimpleNamespace(anexo=SimpleNamespace(
+                name='anexos/atual.pdf', storage=storage)),
+            SimpleNamespace(anexo=None),
+        ]
+        view = self.ListView()
+        view.object_list = registros
+
+        contexto = view.get_context_data()
+
+        self.assertEqual(
+            [registro.anexo_disponivel for registro in contexto['object_list']],
+            [False, True, False],
+        )
+        self.assertEqual(storage.exists.call_count, 2)
 
 
 class StorageStub:

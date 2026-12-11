@@ -58,7 +58,7 @@ from django.utils.http import urlencode
 from datetime import datetime
 from .models import Atas
 from django.http import FileResponse
-from dominios.utils import AccessDenied, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
+from dominios.utils import AccessDenied, AnexoDisponivelListMixin, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin
 from django.db.models import F
 from django.conf import settings
 from django_filters import rest_framework as filters
@@ -123,7 +123,7 @@ class AtasFilter(filters.FilterSet):
             return queryset.filter(**{f'{name}__range': (start_day, end_day)})
 
 
-class AtasListView(LoginRequiredMixin, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, ListView):
+class AtasListView(AnexoDisponivelListMixin, LoginRequiredMixin, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, ListView):
     permission_required = 'atas.view_atas'
     template_name = "atas/atas_listar.html"
     model = Atas

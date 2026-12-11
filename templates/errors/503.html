@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema temporariamente indisponível | PEP Cloud</title>
+  {% if auto_retry %}<meta http-equiv="refresh" content="{{ retry_seconds }};url={{ retry_url }}">{% endif %}
+</head>
+<body>
+  <main>
+    <h1>Estamos restabelecendo a conexão</h1>
+    <p>O sistema está temporariamente indisponível. Aguarde um instante.</p>
+    {% if auto_retry %}
+      <p>Esta página tentará novamente em {{ retry_seconds }} segundos.</p>
+      <p><a href="{{ retry_url }}">Tentar novamente agora</a></p>
+    {% else %}
+      <p>Para evitar repetir uma operação, esta página não reenviará o formulário. Aguarde e envie novamente quando a conexão for restabelecida.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

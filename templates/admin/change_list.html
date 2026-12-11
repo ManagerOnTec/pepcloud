@@ -154,10 +154,11 @@
           <div id="changelist-filter">
             <h2>
               <span>{% translate 'Filter' %}</span>
-              <button type="button" class="btn-close-filter-pane" title="Ocultar painel de filtros (Alt+F)">✕</button>
+              <button type="button" class="btn-close-filter-pane" title="Ocultar painel de filtros (Alt+F) — os filtros continuam aplicados">✕</button>
             </h2>
             {% if cl.has_active_filters %}<h3 id="changelist-filter-clear">
-              <a href="{{ cl.clear_all_filters_qs }}">&#10006; {% translate "Clear all filters" %}</a>
+              {# Também limpa a sessão (middleware): filtros só saem ao limpar. #}
+              <a href="{{ request.path }}?limpar_filtros=1">&#10006; Limpar filtros</a>
             </h3>{% endif %}
             {% for spec in cl.filter_specs %}{% admin_list_filter cl spec %}{% endfor %}
           </div>

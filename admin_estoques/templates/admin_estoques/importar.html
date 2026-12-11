@@ -28,6 +28,16 @@
   confirmar a importação.
 </p>
 
+<div class="messagelist">
+  <div class="warning"><strong>Modelo de colunas obrigatório</strong> (planilha
+    .xlsx/.xls — respeite a ordem das colunas):
+    1º <strong>Genérico/Princípio ativo</strong>, 2º <strong>Nome comercial</strong>
+    (vários separados por “/” geram um produto cada), 3º <strong>Classe</strong>,
+    4º <strong>Subclasse</strong>, 5º <strong>Unidade de medida</strong> e
+    6º <strong>Via</strong>. Linhas sem as duas primeiras colunas preenchidas são
+    ignoradas. Confira sempre a prévia antes de confirmar.</div>
+</div>
+
 <form method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <fieldset class="module aligned">

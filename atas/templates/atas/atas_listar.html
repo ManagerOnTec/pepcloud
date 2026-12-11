@@ -104,7 +104,7 @@
               </button>
             </form>
 
-            {% if atas.anexo %}
+            {% if atas.anexo_disponivel %}
             <!-- BOTÃO PARA VISUALIZAR ANEXO -->
             <a
               href="{{ atas.anexo.url }}"
@@ -115,6 +115,8 @@
             >
               <i class="fas fa-paperclip"></i>
             </a>
+            {% elif atas.anexo %}
+            <span class="text-muted small" role="status" title="Edite a ata para anexar o arquivo novamente.">Anexo indisponível</span>
             {% endif %} {% if atas.status == 'A' %}
             <!--CONCATENAR E ABRIR OS PDFS-->
             <a

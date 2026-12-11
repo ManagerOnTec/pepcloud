@@ -621,6 +621,19 @@ class FilterObjectsByEstabelecimentoMixin:
         return queryset
 
 
+class AnexoDisponivelListMixin:
+    anexo_field = "anexo"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        for objeto in context.get("object_list", ()):
+            anexo = getattr(objeto, self.anexo_field, None)
+            objeto.anexo_disponivel = bool(
+                anexo and anexo.name and anexo.storage.exists(anexo.name)
+            )
+        return context
+
+
 # VERIFICA PERMISSOES POR GRUPO OU USUARIO, SE NAO TIVER PERMISSAO RETORNA PARA A PAGINA ANTERIOR
 
 class CustomPermissionRequiredMixin(UserPassesTestMixin, PermissionRequiredMixin):

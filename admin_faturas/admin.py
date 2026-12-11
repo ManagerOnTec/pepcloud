@@ -1416,11 +1416,15 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
 
         try:
             with transaction.atomic():
-                self._gerar_prefaturas_para_acordo(request, acordo_faturamento)
+                quantidade = self._gerar_prefaturas_para_acordo(
+                    request, acordo_faturamento)
         except ValueError as erro:
-            messages.error(request, str(erro))
+            messages.warning(request, str(erro))
             return redirect(f'admin:{opts.app_label}_{opts.model_name}_changelist')
-        messages.success(request, 'Pré-faturas geradas com sucesso.')
+        messages.success(
+            request,
+            'Pré-faturas geradas com sucesso: %d pré-fatura(s) criada(s).'
+            % quantidade)
         return redirect(f'admin:{opts.app_label}_{opts.model_name}_changelist')
 
     def _gerar_prefaturas_para_acordo(self, request, acordo_faturamento):
@@ -1446,15 +1450,26 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
         )
         quantidade_faturas = max(1, meses_contrato)
 
-        # Primeira data mensal de envio na vigência (ou logo após seu início),
-        # seguida de exatamente uma competência por mês do contrato.
+        # Primeira competência cujo PERÍODO DE COBRANÇA alcança a vigência.
+        # A competência de um mês cobre o período ANTERIOR (ex.: envio dia 01
+        # cobre o mês anterior inteiro), então comparar só a data da
+        # competência com o início da vigência não basta: vigência 01/12 com
+        # dia de envio 01 gera competência 01/12, cujo período é 01/11–30/11,
+        # totalmente fora da vigência — é preciso avançar para o próximo mês
+        # (competência 01/01, período 01/12–31/12) para cobrir a vigência.
         primeiro_mes = start_date.replace(day=1)
-        primeiro_ultimo_dia = calendar.monthrange(
-            primeiro_mes.year, primeiro_mes.month)[1]
-        primeira_competencia = date(
-            primeiro_mes.year, primeiro_mes.month,
-            min(dia_envio, primeiro_ultimo_dia))
-        if primeira_competencia < start_date:
+        while True:
+            ultimo_dia_mes = calendar.monthrange(
+                primeiro_mes.year, primeiro_mes.month)[1]
+            competencia_teste = date(
+                primeiro_mes.year, primeiro_mes.month,
+                min(dia_envio, ultimo_dia_mes))
+            _, fim_periodo_teste = periodo_cobranca(
+                competencia_teste, dia_envio)
+            # Período já alcança a vigência OU já passou do fim do contrato
+            # (não há mais mês que possa cobrir) — para o avanço.
+            if fim_periodo_teste >= start_date or primeiro_mes > end_date:
+                break
             if primeiro_mes.month == 12:
                 primeiro_mes = date(primeiro_mes.year + 1, 1, 1)
             else:
@@ -1506,6 +1521,20 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
                 periodos_faturamento.append((
                     competencia_residual, periodo_residual_inicio, end_date))
 
+        if not periodos_faturamento:
+            # Nada faturável: NÃO marcar o acordo como pré-faturado. Aviso ao
+            # usuário explicando por que nenhuma pré-fatura foi gerada.
+            raise ValueError(
+                'Nenhuma pré-fatura gerada: o período de cobrança das '
+                'competências (dia de envio %s) não se sobrepõe à vigência '
+                '%s a %s. Ajuste o dia de envio ou a vigência do acordo.' % (
+                    dia_envio,
+                    start_date.strftime('%d/%m/%Y'),
+                    end_date.strftime('%d/%m/%Y'),
+                )
+            )
+
+        quantidade_gerada = 0
         for competencia, periodo_inicio, periodo_fim in periodos_faturamento:
             dias_cobrados = max(0, (periodo_fim - periodo_inicio).days + 1)
             periodo_padrao_inicio, periodo_padrao_fim = periodo_cobranca(
@@ -1525,6 +1554,13 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
             else:
                 valor_bruto_por_cliente = valor_mensal
             # A pré-fatura guarda sempre o bruto proporcional/integral.
+            if not clientes.exists():
+                raise ValueError(
+                    'Nenhuma pré-fatura gerada: o acordo de faturamento não '
+                    'tem cliente(s) vinculado(s). Vincule ao menos um cliente '
+                    'antes de pré-faturar.'
+                )
+
             if acordo_faturamento.modo_fatura == 'CO':
                 total_bruto = valor_bruto_por_cliente * clientes.count()
                 cliente_names = "; ".join(
@@ -1550,6 +1586,7 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
                     timedelta(days=acordo_faturamento.dias_pagamento)
                 )
                 pre_fatura.save()
+                quantidade_gerada += 1
             else:
                 for cliente in clientes:
                     pre_fatura = PreFatura(
@@ -1572,11 +1609,20 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
                         timedelta(days=acordo_faturamento.dias_pagamento)
                     )
                     pre_fatura.save()
+                    quantidade_gerada += 1
 
+        # Só marca como pré-faturado quando PELO MENOS uma pré-fatura foi
+        # gerada; caso contrário o botão "Pré-faturar" continua disponível.
+        if quantidade_gerada <= 0:
+            raise ValueError(
+                'Nenhuma pré-fatura foi gerada para este acordo. Verifique o '
+                'dia de envio, a vigência e os clientes vinculados; o acordo '
+                'não foi marcado como pré-faturado.'
+            )
 
         acordo_faturamento.pre_faturado = True
         acordo_faturamento.save()
-        return True
+        return quantidade_gerada
 
 
 class SaldoFilter(admin.SimpleListFilter):

@@ -8,6 +8,8 @@ from admin_financeiro.conciliacao_view import (
 )
 from pepcloud.admin_site import get_admin_urls
 
+handler500 = 'pepcloud.error_handling.server_error'
+
 # Define o destino do link "Ver o site" no Django Admin.
 admin.site.site_url = reverse_lazy('select_estabelecimento')
 

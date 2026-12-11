@@ -49,7 +49,9 @@
       Filtros Analíticos Rápidos
     </span>
     {% if has_active_top_filter or search_query or current_paciente_id %}
-      <a href="{{ request.path }}" class="top-filter-quick-clear">
+      {# A limpeza passa pelo middleware (limpar_filtros=1): apaga URL + sessão. #}
+      <a href="{{ request.path }}?limpar_filtros=1" class="top-filter-quick-clear"
+         title="Os filtros ficam gravados na sua sessão; eles só saem quando você limpa">
         <span>✕ Limpar Todos os Filtros</span>
       </a>
     {% else %}

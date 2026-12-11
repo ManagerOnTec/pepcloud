@@ -235,6 +235,31 @@
     <p>Envie a planilha CONVENIOS.xlsx. Os dados serão exibidos para revisão,
       com campos editáveis, antes de qualquer gravação.</p>
 
+    <div class="messagelist">
+      <div class="warning"><strong>Modelo de colunas obrigatório da planilha
+        (respeite a ordem e os nomes das colunas):</strong>
+        <ul>
+          <li><strong>Cidade</strong> — cidade do órgão/empresa pagador;</li>
+          <li><strong>Empresa/órgão</strong> — nome do órgão ou empresa (usado também para localizar o CNPJ);</li>
+          <li><strong>CNPJ</strong> — com ou sem máscara;</li>
+          <li><strong>Acordo</strong> — identificação/nome do acordo de faturamento;</li>
+          <li><strong>Clientes</strong> — nomes separados por quebra de linha, ";" ou "," (data de nascimento opcional após o nome);</li>
+          <li><strong>Contrato</strong>, <strong>Aditivo</strong> e <strong>Empenho</strong> — números, se houver;</li>
+          <li><strong>Início</strong> e <strong>Fim</strong> — datas de vigência (dd/mm/aaaa ou aaaa-mm-dd);</li>
+          <li><strong>Dia envio</strong> — dia do mês de envio da fatura;</li>
+          <li><strong>Dias pagamento</strong> — prazo em dias para pagamento;</li>
+          <li><strong>Valor mensal</strong> e <strong>Valor diária</strong> — valores numéricos (use ponto ou vírgula decimal);</li>
+          <li><strong>Modalidade</strong> — Convênio, Contrato etc. (se vazio, usa Convênio);</li>
+          <li><strong>Tipo contrato</strong> e <strong>Descrição NF</strong> — textos livres;</li>
+          <li><strong>Retenção (%)</strong> e <strong>Retenção (R$)</strong> — percentual e valor de retenção da NF;</li>
+          <li><strong>Competências</strong> — uma linha por competência do acordo (data ou "mm/aaaa").</li>
+        </ul>
+        Colunas fora desse modelo podem não ser reconhecidas; a leitura aceita
+        arquivos .xlsx/.xls (e .txt/.csv com colunas separadas por ";" ou
+        tabulação) com esse layout. Confira sempre a prévia antes de
+        confirmar.</div>
+    </div>
+
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {{ form.non_field_errors }}

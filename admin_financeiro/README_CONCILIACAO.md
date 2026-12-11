@@ -219,31 +219,18 @@ Crie uma competência bancária no admin antes de importar o extrato.
 
 ## Configuração para Produção
 
-Para usar em produção com MySQL:
+Este projeto usa PostgreSQL no Neon em produção. Configure `USE_SQLITE=False`
+e forneça `DATABASE_URL` como segredo no ambiente de execução. Não é necessário
+configurar `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` ou `DB_PORT`.
 
-1. Instale o driver MySQL:
-   ```bash
-   pip install mysqlclient
-   ```
-
-2. Configure o `.env`:
-   ```
-   USE_SQLITE=False
-   DB_NAME=seu_banco
-   DB_USER=seu_usuario
-   DB_PASSWORD=sua_senha
-   DB_HOST=seu_host
-   DB_PORT=3306
-   ```
-
-3. Configure o Google Cloud Storage (se usar GCP):
+Configure o Google Cloud Storage (se usar GCP):
    ```
    GS_PROJECT_ID=seu_projeto
    GS_BUCKET_NAME=seu_bucket
    GCP_SERVICE_ACCOUNT_JSON_BASE64=sua_chave_base64
    ```
 
-4. Gere novas chaves de segurança:
+Gere novas chaves de segurança:
    ```bash
    python -c "import string as s;from secrets import SystemRandom as SR;print(''.join(SR().choices(s.ascii_letters + s.digits + s.punctuation, k=64)));"
    ```

@@ -285,6 +285,13 @@ PYTHONUNBUFFERED:           1
 REDIS_URL:                  
 SESSION_COOKIE_AGE_SECONDS: 3600
 
+# Resiliência do banco (opcionais; os valores abaixo são os padrões)
+DATABASE_CONNECT_TIMEOUT_SECONDS: 5
+DATABASE_CIRCUIT_BREAKER_THRESHOLD: 3
+DATABASE_CIRCUIT_BREAKER_RETRY_SECONDS: 5
+DATABASE_CIRCUIT_BREAKER_MAX_RETRY_SECONDS: 60
+# A tela repete GET/HEAD; operações POST exigem reenvio manual após a recuperação.
+
 
 # lembrar das PASTAS para heroku
 -------------------------------

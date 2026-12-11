@@ -1,6 +1,3 @@
-from http.client import HTTPResponse
-from django.db.models.deletion import ProtectedError
-from sqlite3 import IntegrityError
 from django.contrib.messages import constants
 from pathlib import Path
 import os
@@ -86,20 +83,6 @@ SESSION_COOKIE_AGE = config('SESSION_COOKIE_AGE_SECONDS', default=3600, cast=int
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_SAVE_EVERY_REQUEST = False  # Geralmente False é melhor para performance
 
-
-
-def handler_exception(request, exception):
-    if isinstance(exception, IntegrityError):
-        return (request, "Erro ao criar o registro, o mesmo ja esta sendo utilizado.")
-    if isinstance(exception, ProtectedError):
-        return (request, "Registro ja utilizado, nao pode ser excluido, voce pode inativa-lo")
-    else:
-        return HTTPResponse("Erro desconhecido.", status=500)
-
-
-handler404 = handler_exception
-handler500 = handler_exception
-
 # ==========================================================
 # INSTALLED APPS
 # ==========================================================
@@ -181,6 +164,7 @@ CRISPY_TEMPLATE_PACK = 'bootstrap4'
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'pepcloud.error_handling.DatabaseResilienceMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -190,6 +174,10 @@ MIDDLEWARE = [
     'pepcloud.middlewares.RegistroAcessoMiddleware',
     'administracao_sistema.middleware.ConfiguracaoSessaoMiddleware',
     'pepcloud.middlewares.LimitUserLoginsMiddleware',
+    # FILTROS DO ADMIN PERSISTENTES NA SESSÃO: qualquer filtro aplicado numa
+    # listagem do admin volta ao reabrir a tela; só sai pelo botão
+    # "✕ Limpar Todos os Filtros" (limpar_filtros=1), com mensagem clara.
+    'pepcloud.admin_filters_middleware.AdminFiltrosSessaoMiddleware',
     # O aviso amarelo de "sem estabelecimento na sessão" NÃO é mais mensagem
     # (duplicava na primeira tela e sumia nas demais): agora é um banner
     # renderizado em templates/admin/base_site.html → aviso_sem_estabelecimento.html.
@@ -215,15 +203,20 @@ if USE_SQLITE:
         }
     }
 else:
-    # Neon: use DATABASE_URL como segredo no ambiente de produção.
+    # O dj_database_url lê a string postgresql:// e configura tudo sozinho
     DATABASES = {
-        "default": dj_database_url.parse(
-            config("DATABASE_URL"),
-            conn_max_age=60,
-            ssl_require=True,
+        'default': dj_database_url.config(
+            default=config('DATABASE_URL'),
+            conn_max_age=600,
+            ssl_require=True
         )
     }
-    DATABASES["default"]["PORT"] = DATABASES["default"]["PORT"] or "5432"
+    DATABASES['default'].setdefault('OPTIONS', {})['connect_timeout'] = config(
+        'DATABASE_CONNECT_TIMEOUT_SECONDS', default=5, cast=int)
+    DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+
+
+    # DATABASES["default"]["PORT"] = DATABASES["default"]["PORT"] or "5432"
 
     # Alternativa: conexão PostgreSQL por variáveis separadas (sem DATABASE_URL).
     # DATABASES = {
@@ -239,6 +232,13 @@ else:
     #         },
     #     }
     # }
+
+DATABASE_CIRCUIT_BREAKER_THRESHOLD = config(
+    'DATABASE_CIRCUIT_BREAKER_THRESHOLD', default=3, cast=int)
+DATABASE_CIRCUIT_BREAKER_RETRY_SECONDS = config(
+    'DATABASE_CIRCUIT_BREAKER_RETRY_SECONDS', default=5, cast=int)
+DATABASE_CIRCUIT_BREAKER_MAX_RETRY_SECONDS = config(
+    'DATABASE_CIRCUIT_BREAKER_MAX_RETRY_SECONDS', default=60, cast=int)
 
 
 # ==========================================================
@@ -265,6 +265,8 @@ if not DEBUG:
 
     GS_QUERYSTRING_AUTH = True
     GS_DEFAULT_ACL = None
+
+    GS_BLOB_SIGNING_SERVICE_ACCOUNT = config('GS_BLOB_SIGNING_SERVICE_ACCOUNT', default=None)
 
     DEFAULT_FILE_STORAGE = 'pepcloud.storage_backends.PrivateMediaStorage'
 
