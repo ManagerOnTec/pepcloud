@@ -1,21 +1,11 @@
-<!doctype html>
-<html lang="pt-br">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sistema temporariamente indisponível | PEP Cloud</title>
-  {% if auto_retry %}<meta http-equiv="refresh" content="{{ retry_seconds }};url={{ retry_url }}">{% endif %}
-</head>
-<body>
-  <main>
-    <h1>Estamos restabelecendo a conexão</h1>
-    <p>O sistema está temporariamente indisponível. Aguarde um instante.</p>
-    {% if auto_retry %}
-      <p>Esta página tentará novamente em {{ retry_seconds }} segundos.</p>
-      <p><a href="{{ retry_url }}">Tentar novamente agora</a></p>
-    {% else %}
-      <p>Para evitar repetir uma operação, esta página não reenviará o formulário. Aguarde e envie novamente quando a conexão for restabelecida.</p>
-    {% endif %}
-  </main>
-</body>
-</html>
+{% extends "errors/base.html" %}
+{% block title %}Sistema temporariamente indisponível | PEP Cloud{% endblock %}
+{% block head_extra %}{% if auto_retry %}<meta http-equiv="refresh" content="{{ retry_seconds }};url={{ retry_url }}">{% endif %}{% endblock %}
+{% block card_class %}error-card--warning{% endblock %}
+{% block eyebrow %}Conexão em recuperação · HTTP 503{% endblock %}
+{% block icon %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M4.9 9A8 8 0 0 1 18 6l2 2"/><path d="M4 17v-5h5"/><path d="M19.1 15A8 8 0 0 1 6 18l-2-2"/></svg>{% endblock %}
+{% block heading %}Estamos restabelecendo a conexão{% endblock %}
+{% block description %}O sistema está temporariamente indisponível. Estamos trabalhando para normalizar o acesso.{% endblock %}
+{% block details %}{% if auto_retry %}<p>Esta página tentará novamente em <strong>{{ retry_seconds }} segundos</strong>. Você também pode tentar agora.</p><div class="error-progress" role="progressbar" aria-label="Aguardando reconexão"><span></span></div>{% else %}<p>Por segurança, o formulário não será reenviado automaticamente. Quando a conexão voltar, confira se a operação foi concluída antes de enviá-la novamente.</p>{% endif %}{% endblock %}
+{% block actions %}{% if auto_retry %}<a class="error-button error-button--primary" href="{{ retry_url }}">Tentar novamente agora</a>{% endif %}<a class="error-button error-button--secondary" href="/login/">Voltar ao início</a>{% endblock %}
+{% block support %}Não feche esta página se estiver aguardando a reconexão.{% endblock %}

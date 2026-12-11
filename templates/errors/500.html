@@ -1,16 +1,8 @@
-<!doctype html>
-<html lang="pt-br">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Erro temporário | PEP Cloud</title>
-</head>
-<body>
-  <main>
-    <h1>Não foi possível concluir esta solicitação</h1>
-    <p>Ocorreu um erro inesperado. Tente novamente mais tarde.</p>
-    <p>Se o problema continuar, contate o administrador do sistema.</p>
-    <a href="/login/">Voltar ao login</a>
-  </main>
-</body>
-</html>
+{% extends "errors/base.html" %}
+{% block title %}Erro temporário | PEP Cloud{% endblock %}
+{% block eyebrow %}Erro inesperado · HTTP 500{% endblock %}
+{% block icon %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5"/><path d="M12 17h.01"/></svg>{% endblock %}
+{% block heading %}Não foi possível concluir esta solicitação{% endblock %}
+{% block description %}Ocorreu um erro inesperado. Tente novamente em alguns instantes ou volte ao início.{% endblock %}
+{% block details %}{% if can_retry %}<p>Se o problema persistir, aguarde um pouco e contate o administrador do sistema.</p>{% else %}<p>Não foi possível confirmar se a operação foi concluída. Confira o resultado antes de tentar novamente.</p>{% endif %}{% endblock %}
+{% block actions %}{% if can_retry %}<a class="error-button error-button--primary" href="{{ retry_url }}">Tentar novamente</a>{% endif %}<a class="error-button error-button--secondary" href="/login/">Voltar ao início</a>{% endblock %}

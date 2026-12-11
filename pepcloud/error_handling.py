@@ -105,8 +105,32 @@ def server_error(request):
         )
     else:
         response = HttpResponse(
-            render_to_string("errors/500.html"),
+            render_to_string(
+                "errors/500.html",
+                {
+                    "can_retry": request.method in {"GET", "HEAD"},
+                    "retry_url": request.get_full_path(),
+                },
+            ),
             status=500,
+        )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def page_not_found(request, exception):
+    if "application/json" in request.headers.get("Accept", ""):
+        response = JsonResponse(
+            {
+                "ok": False,
+                "erro": "A página solicitada não foi encontrada.",
+            },
+            status=404,
+        )
+    else:
+        response = HttpResponse(
+            render_to_string("errors/404.html"),
+            status=404,
         )
     response["Cache-Control"] = "no-store"
     return response

@@ -1,0 +1,10 @@
+{% extends "errors/base.html" %}
+{% block title %}Página não encontrada | PEP Cloud{% endblock %}
+{% block card_class %}error-card--info{% endblock %}
+{% block eyebrow %}Endereço não encontrado · HTTP 404{% endblock %}
+{% block icon %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 4.5 4.5"/><path d="M10.8 7.8v3.8"/><path d="M10.8 14.8h.01"/></svg>{% endblock %}
+{% block heading %}Não encontramos esta página{% endblock %}
+{% block description %}O endereço pode estar incorreto ou o conteúdo pode ter sido movido.{% endblock %}
+{% block details %}<p>Confira o endereço ou volte ao sistema para continuar seu trabalho.</p>{% endblock %}
+{% block actions %}<a class="error-button error-button--primary" href="/login/">Voltar ao sistema</a>{% endblock %}
+{% block support %}Se você chegou aqui por um link interno, avise o administrador do sistema.{% endblock %}

@@ -6,6 +6,7 @@ from django.test import RequestFactory, SimpleTestCase, override_settings
 
 from pepcloud.error_handling import (
     DatabaseResilienceMiddleware,
+    page_not_found,
     reset_database_circuit_breaker,
     server_error,
 )
@@ -47,7 +48,7 @@ class ErrorHandlingTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertNotContains(response, 'http-equiv="refresh"', status_code=503)
-        self.assertContains(response, 'não reenviará o formulário', status_code=503)
+        self.assertContains(response, 'não será reenviado automaticamente', status_code=503)
 
     def test_open_circuit_rejects_requests_until_a_probe_is_allowed(self):
         request = self.factory.get('/admin/')
@@ -104,3 +105,19 @@ class ErrorHandlingTests(SimpleTestCase):
         self.assertEqual(response.status_code, 500)
         self.assertEqual(response['Content-Type'], 'application/json')
         self.assertNotContains(response, 'Traceback', status_code=500)
+
+    def test_not_found_uses_the_styled_html_page(self):
+        response = page_not_found(self.factory.get('/missing/'), Exception())
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'Não encontramos esta página', status_code=404)
+        self.assertContains(response, 'Voltar ao sistema', status_code=404)
+
+    def test_not_found_json_request_gets_json_response(self):
+        response = page_not_found(
+            self.factory.get('/missing/', HTTP_ACCEPT='application/json'),
+            Exception(),
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response['Content-Type'], 'application/json')

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}PEP Cloud{% endblock %}</title>
+  {% block head_extra %}{% endblock %}
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #17304a;
+      background: #09111b;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(65, 127, 255, .25), transparent 30rem),
+        radial-gradient(circle at 88% 85%, rgba(47, 168, 117, .16), transparent 25rem),
+        linear-gradient(135deg, #09111b 0%, #102032 48%, #081018 100%);
+    }
+
+    .error-page {
+      position: relative;
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      overflow: hidden;
+      padding: 2rem 1rem;
+    }
+
+    .error-shell {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 590px);
+    }
+
+    .error-brand {
+      display: flex;
+      width: fit-content;
+      align-items: center;
+      gap: .75rem;
+      margin: 0 auto 1.25rem;
+      color: #f5f8fc;
+      text-decoration: none;
+    }
+
+    .error-brand-mark {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border: 1px solid rgba(120, 182, 255, .28);
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(11, 94, 215, .34), rgba(19, 64, 116, .42));
+      color: #9acaff;
+      box-shadow: 0 10px 24px rgba(4, 10, 18, .24);
+    }
+
+    .error-brand-mark svg { width: 25px; height: 25px; }
+
+    .error-brand-name {
+      display: block;
+      font-size: .83rem;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+
+    .error-brand-caption {
+      display: block;
+      margin-top: .15rem;
+      color: #9fb3c8;
+      font-size: .78rem;
+    }
+
+    .error-card {
+      --accent: #dc3545;
+      --accent-soft: #fdecec;
+      --accent-text: #7f1d1d;
+      padding: clamp(1.5rem, 5vw, 2.5rem);
+      border: 1px solid rgba(151, 181, 216, .24);
+      border-top: 5px solid var(--accent);
+      border-radius: 1.5rem;
+      background: rgba(255, 255, 255, .98);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, .34);
+      text-align: center;
+    }
+
+    .error-card--warning {
+      --accent: #e0a800;
+      --accent-soft: #fff8e1;
+      --accent-text: #713f12;
+    }
+
+    .error-card--info {
+      --accent: #0b5ed7;
+      --accent-soft: #eef5fc;
+      --accent-text: #16324f;
+    }
+
+    .error-status {
+      display: inline-flex;
+      min-height: 30px;
+      align-items: center;
+      gap: .5rem;
+      padding: .35rem .75rem;
+      border: 1px solid color-mix(in srgb, var(--accent) 25%, white);
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: .72rem;
+      font-weight: 850;
+      letter-spacing: .075em;
+      text-transform: uppercase;
+    }
+
+    .error-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+
+    .error-icon {
+      display: grid;
+      width: 76px;
+      height: 76px;
+      place-items: center;
+      margin: 1.4rem auto 1.15rem;
+      border: 1px solid color-mix(in srgb, var(--accent) 20%, white);
+      border-radius: 24px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .error-icon svg { width: 39px; height: 39px; }
+
+    .error-title {
+      margin: 0;
+      color: #10253a;
+      font-size: clamp(1.7rem, 5vw, 2.25rem);
+      font-weight: 900;
+      letter-spacing: -.035em;
+      line-height: 1.12;
+    }
+
+    .error-description {
+      max-width: 440px;
+      margin: .85rem auto 0;
+      color: #5c7188;
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    .error-detail {
+      margin: 1.35rem 0 0;
+      padding: 1rem 1.1rem;
+      border: 1px solid color-mix(in srgb, var(--accent) 25%, white);
+      border-left: 4px solid var(--accent);
+      border-radius: 1rem;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: .91rem;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    .error-detail p { margin: 0; }
+    .error-detail p + p { margin-top: .45rem; }
+
+    .error-progress {
+      height: 6px;
+      margin-top: .85rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 14%, white);
+    }
+
+    .error-progress span {
+      display: block;
+      width: 38%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      animation: reconnect 1.8s ease-in-out infinite;
+    }
+
+    .error-actions {
+      display: flex;
+      justify-content: center;
+      gap: .75rem;
+      flex-wrap: wrap;
+      margin-top: 1.5rem;
+    }
+
+    .error-button {
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      padding: .75rem 1.1rem;
+      border: 1px solid transparent;
+      border-radius: .95rem;
+      font: inherit;
+      font-size: .92rem;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .error-button:hover { transform: translateY(-2px); }
+
+    .error-button:focus-visible {
+      outline: 3px solid rgba(11, 94, 215, .35);
+      outline-offset: 3px;
+    }
+
+    .error-button--primary {
+      background: linear-gradient(135deg, #0b5ed7 0%, #134074 100%);
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(11, 94, 215, .2);
+    }
+
+    .error-button--primary:hover { box-shadow: 0 16px 30px rgba(11, 94, 215, .28); }
+
+    .error-button--secondary {
+      border-color: #c8d8ea;
+      background: #eef5fc;
+      color: #16324f;
+    }
+
+    .error-button--secondary:hover { background: #e1edf9; }
+
+    .error-support {
+      margin: 1.35rem 0 0;
+      color: #718198;
+      font-size: .82rem;
+      line-height: 1.5;
+    }
+
+    .error-footer {
+      margin: 1rem 0 0;
+      color: #9fb3c8;
+      font-size: .78rem;
+      text-align: center;
+    }
+
+    @keyframes reconnect {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(300%); }
+    }
+
+    @media (max-width: 480px) {
+      .error-page { padding: 1.25rem .8rem; }
+      .error-card { border-radius: 1.2rem; }
+      .error-actions { flex-direction: column; }
+      .error-button { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="error-page">
+    <div class="error-shell">
+      <a class="error-brand" href="/login/" aria-label="PEP Cloud - voltar ao login">
+        <span class="error-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 8.5a4.75 4.75 0 0 0 0 9.5Z"/></svg>
+        </span>
+        <span><strong class="error-brand-name">PEP CLOUD</strong><span class="error-brand-caption">Prontuário Eletrônico</span></span>
+      </a>
+      <main class="error-card {% block card_class %}error-card--danger{% endblock %}">
+        <div class="error-status"><span class="error-status-dot" aria-hidden="true"></span>{% block eyebrow %}Erro temporário{% endblock %}</div>
+        <div class="error-icon" aria-hidden="true">{% block icon %}{% endblock %}</div>
+        <h1 class="error-title">{% block heading %}Não foi possível concluir{% endblock %}</h1>
+        <p class="error-description">{% block description %}Tente novamente em alguns instantes.{% endblock %}</p>
+        <div class="error-detail">{% block details %}{% endblock %}</div>
+        <nav class="error-actions" aria-label="Ações">
+          {% block actions %}{% endblock %}
+        </nav>
+        <p class="error-support">{% block support %}Se o problema continuar, contate o administrador do sistema.{% endblock %}</p>
+      </main>
+      <p class="error-footer">ManagerOnTec Solutions · PEP Cloud</p>
+    </div>
+  </div>
+</body>
+</html>
