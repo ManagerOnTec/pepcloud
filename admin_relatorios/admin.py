@@ -1,3 +1,4 @@
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from django.db.models import Q
 from .forms import TextoDocumentoPadraoForm
@@ -608,16 +609,28 @@ class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
     atendimento_link.admin_order_field = 'atendimento__id'
 
     def link_pdf(self, obj):
-        if obj.relatorio and obj.relatorio.name:
-            nome_arquivo = obj.relatorio.name.rsplit('/', 1)[-1]
+        try:
+            if obj.content_object is None:
+                return ''
+
+            arquivo = obj.relatorio
+            if (
+                not arquivo
+                or not arquivo.name
+                or not arquivo.storage.exists(arquivo.name)
+            ):
+                return ''
+
+            nome_arquivo = arquivo.name.rsplit('/', 1)[-1]
             return format_html(
                 '<a href="{}" target="_blank" title="Abrir PDF em nova aba" style="display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-weight: 500; color: #0d6efd;">'
                 '<span style="font-size: 1.05rem;">📄</span> '
                 '<span style="text-decoration: underline;">{}</span>'
                 '</a>',
-                obj.relatorio.url, nome_arquivo
+                arquivo.url, nome_arquivo
             )
-        return format_html('<span style="color: #dc3545;">Sem arquivo</span>')
+        except (ObjectDoesNotExist, OSError, ValueError):
+            return ''
     link_pdf.short_description = 'Arquivo PDF'
 
     def status_badge(self, obj):

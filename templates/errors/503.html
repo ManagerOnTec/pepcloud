@@ -7,5 +7,5 @@
 {% block heading %}Estamos restabelecendo a conexão{% endblock %}
 {% block description %}O sistema está temporariamente indisponível. Estamos trabalhando para normalizar o acesso.{% endblock %}
 {% block details %}{% if auto_retry %}<p>Esta página tentará novamente em <strong>{{ retry_seconds }} segundos</strong>. Você também pode tentar agora.</p><div class="error-progress" role="progressbar" aria-label="Aguardando reconexão"><span></span></div>{% else %}<p>Por segurança, o formulário não será reenviado automaticamente. Quando a conexão voltar, confira se a operação foi concluída antes de enviá-la novamente.</p>{% endif %}{% endblock %}
-{% block actions %}{% if auto_retry %}<a class="error-button error-button--primary" href="{{ retry_url }}">Tentar novamente agora</a>{% endif %}<a class="error-button error-button--secondary" href="/login/">Voltar ao início</a>{% endblock %}
+{% block actions %}{% if auto_retry %}<a class="error-button error-button--primary" href="{{ retry_url }}">Tentar novamente agora</a>{% endif %}{% endblock %}
 {% block support %}Não feche esta página se estiver aguardando a reconexão.{% endblock %}

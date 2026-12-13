@@ -211,6 +211,7 @@
       padding: .75rem 1.1rem;
       border: 1px solid transparent;
       border-radius: .95rem;
+      cursor: pointer;
       font: inherit;
       font-size: .92rem;
       font-weight: 800;
@@ -280,12 +281,12 @@
 <body>
   <div class="error-page">
     <div class="error-shell">
-      <a class="error-brand" href="/login/" aria-label="PEP Cloud - voltar ao login">
+      <div class="error-brand" aria-label="PEP Cloud">
         <span class="error-brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 8.5a4.75 4.75 0 0 0 0 9.5Z"/></svg>
         </span>
         <span><strong class="error-brand-name">PEP CLOUD</strong><span class="error-brand-caption">Prontuário Eletrônico</span></span>
-      </a>
+      </div>
       <main class="error-card {% block card_class %}error-card--danger{% endblock %}">
         <div class="error-status"><span class="error-status-dot" aria-hidden="true"></span>{% block eyebrow %}Erro temporário{% endblock %}</div>
         <div class="error-icon" aria-hidden="true">{% block icon %}{% endblock %}</div>
@@ -294,6 +295,7 @@
         <div class="error-detail">{% block details %}{% endblock %}</div>
         <nav class="error-actions" aria-label="Ações">
           {% block actions %}{% endblock %}
+          <button class="error-button error-button--secondary" type="button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.assign('/'); }">Voltar à tela anterior</button>
         </nav>
         <p class="error-support">{% block support %}Se o problema continuar, contate o administrador do sistema.{% endblock %}</p>
       </main>

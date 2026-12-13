@@ -37,6 +37,8 @@ class ErrorHandlingTests(SimpleTestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response['Retry-After'], '5')
         self.assertContains(response, 'http-equiv="refresh"', status_code=503)
+        self.assertContains(response, 'Voltar à tela anterior', status_code=503)
+        self.assertNotContains(response, '/login/', status_code=503)
 
     def test_database_error_does_not_automatically_repeat_post(self):
         request = self.factory.post('/admin/example/add/')
@@ -111,7 +113,15 @@ class ErrorHandlingTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertContains(response, 'Não encontramos esta página', status_code=404)
-        self.assertContains(response, 'Voltar ao sistema', status_code=404)
+        self.assertContains(response, 'Voltar à tela anterior', status_code=404)
+        self.assertNotContains(response, '/login/', status_code=404)
+
+    def test_server_error_page_keeps_back_navigation_without_login_link(self):
+        response = server_error(self.factory.get('/admin/'))
+
+        self.assertEqual(response.status_code, 500)
+        self.assertContains(response, 'Voltar à tela anterior', status_code=500)
+        self.assertNotContains(response, '/login/', status_code=500)
 
     def test_not_found_json_request_gets_json_response(self):
         response = page_not_found(
