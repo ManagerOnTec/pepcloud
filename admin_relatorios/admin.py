@@ -629,7 +629,11 @@ class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
                 '</a>',
                 arquivo.url, nome_arquivo
             )
-        except (ObjectDoesNotExist, OSError, ValueError):
+        except Exception:
+            # QUALQUER falha do storage (GCS levanta `NotFound`,
+            # `GoogleCloudStorageError`, erros de credencial — nenhuma delas é
+            # OSError/ValueError) deve degradar a célula para vazio, nunca
+            # derrubar a listagem nem a tela de detalhe/alteração.
             return ''
     link_pdf.short_description = 'Arquivo PDF'
 

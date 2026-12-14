@@ -196,12 +196,18 @@ class ChangeListEditavel(ChangeList):
         return field_name in self.list_display_links
 
     def _valor_da_coluna(self, obj, field_name):
-        """Texto/HTML da coluna (mesma regra do Django), sem o link."""
+        """Texto/HTML da coluna (mesma regra do Django), sem o link.
+
+        Captura também `FieldDoesNotExist`/`AttributeError`: coluna que o
+        Django não consegue resolver (ex.: método removido do ModelAdmin que
+        continua no `list_display`, ou objeto genérico excluído) mostra o
+        vazio em vez de derrubar a listagem inteira.
+        """
         admin = self.model_admin
         empty = admin.get_empty_value_display()
         try:
             f, attr, value = lookup_field(field_name, obj, admin)
-        except ObjectDoesNotExist:
+        except (ObjectDoesNotExist, FieldDoesNotExist, AttributeError):
             return empty
 
         empty = getattr(attr, "empty_value_display", empty)
