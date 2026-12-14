@@ -610,9 +610,9 @@ class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
 
     def link_pdf(self, obj):
         try:
-            if obj.content_object is None:
-                return ''
-
+            # O PDF pode existir mesmo sem o objeto vinculado (ex.: atendimento
+            # ou documento legal excluído) — verifica o arquivo ANTES de olhar
+            # o content_object, para não esconder relatórios órfãos.
             arquivo = obj.relatorio
             if (
                 not arquivo

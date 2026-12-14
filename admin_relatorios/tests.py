@@ -10,14 +10,23 @@ from .models import Relatorio
 
 
 class RelatorioAdminLinkPdfTests(TestCase):
-    def test_link_pdf_is_empty_when_generic_object_was_deleted(self):
+    def test_link_pdf_is_shown_even_when_generic_object_was_deleted(self):
+        storage = Mock()
+        storage.exists.return_value = True
         relatorio = Relatorio(
             content_type=ContentType.objects.get_for_model(Atendimento),
             object_id=2147483647,
             tipo='evolucao',
         )
+        relatorio.relatorio = SimpleNamespace(
+            name='relatorios/existente.pdf',
+            url='/media/relatorios/existente.pdf',
+            storage=storage,
+        )
 
-        self.assertEqual(RelatorioAdmin.link_pdf(None, relatorio), '')
+        html = RelatorioAdmin.link_pdf(None, relatorio)
+        self.assertIn('/media/relatorios/existente.pdf', html)
+        storage.exists.assert_called_once_with('relatorios/existente.pdf')
 
 
 class RelatorioAdminMissingFileTests(SimpleTestCase):
