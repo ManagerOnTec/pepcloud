@@ -541,7 +541,9 @@ class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
         'atendimento__pessoa__nome', 'atendimento__pessoa__cpf',
     )
     autocomplete_fields = ('pessoa', 'atendimento')
-    readonly_fields = ('dt_registro', 'us_registro')
+    # Todo o detalhe é somente leitura: o ID continua abrindo a ficha, mas
+    # nenhum campo do relatório pode ser alterado pelo admin.
+    readonly_fields = tuple(field.name for field in Relatorio._meta.fields)
     date_hierarchy = 'dt_registro'
     list_select_related = ('pessoa', 'atendimento', 'atendimento__pessoa', 'us_registro')
     ordering = ('-dt_registro', '-id')
@@ -609,32 +611,34 @@ class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
     atendimento_link.admin_order_field = 'atendimento__id'
 
     def link_pdf(self, obj):
+        """Link do PDF gravado no relatório, sem depender do objeto genérico.
+
+        Não usa `storage.exists()`: essa chamada ao GCS é desnecessária para
+        construir o link e pode falhar por IAM/credenciais mesmo quando o
+        objeto está presente. Deixar o GCS assinar/servir a URL ao ser aberto.
+        """
         try:
-            # O PDF pode existir mesmo sem o objeto vinculado (ex.: atendimento
-            # ou documento legal excluído) — verifica o arquivo ANTES de olhar
-            # o content_object, para não esconder relatórios órfãos.
             arquivo = obj.relatorio
-            if (
-                not arquivo
-                or not arquivo.name
-                or not arquivo.storage.exists(arquivo.name)
-            ):
-                return ''
+            if not arquivo or not arquivo.name:
+                return format_html('<span style="color:#999">PDF não informado</span>')
 
             nome_arquivo = arquivo.name.rsplit('/', 1)[-1]
             return format_html(
-                '<a href="{}" target="_blank" title="Abrir PDF em nova aba" style="display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-weight: 500; color: #0d6efd;">'
+                '<a href="{}" target="_blank" rel="noopener" title="Abrir PDF em nova aba" style="display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-weight: 500; color: #0d6efd;">'
                 '<span style="font-size: 1.05rem;">📄</span> '
                 '<span style="text-decoration: underline;">{}</span>'
                 '</a>',
                 arquivo.url, nome_arquivo
             )
         except Exception:
-            # QUALQUER falha do storage (GCS levanta `NotFound`,
-            # `GoogleCloudStorageError`, erros de credencial — nenhuma delas é
-            # OSError/ValueError) deve degradar a célula para vazio, nunca
-            # derrubar a listagem nem a tela de detalhe/alteração.
-            return ''
+            # Falha ao gerar a URL (por exemplo, credenciais do GCS): mantém
+            # a informação da row visível e não derruba a listagem.
+            nome = getattr(getattr(obj, 'relatorio', None), 'name', '')
+            if nome:
+                return format_html(
+                    '<span title="O PDF foi registrado, mas não foi possível gerar o link agora">📄 {}</span>',
+                    nome.rsplit('/', 1)[-1])
+            return format_html('<span style="color:#999">PDF indisponível</span>')
     link_pdf.short_description = 'Arquivo PDF'
 
     def status_badge(self, obj):
@@ -711,6 +715,16 @@ class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
     # (registros são criados pelo sistema, nunca pelo admin).
     def has_add_permission(self, request):
         return False
+
+    def has_view_permission(self, request, obj=None):
+        # O link do ID abre a página de detalhe para quem pode acessar o módulo,
+        # mesmo sem permissão de alteração. A escrita permanece bloqueada por
+        # has_change_permission abaixo.
+        return bool(
+            request.user.is_active
+            and request.user.is_staff
+            and self.has_module_permission(request)
+        )
 
     def has_change_permission(self, request, obj=None):
         return False
