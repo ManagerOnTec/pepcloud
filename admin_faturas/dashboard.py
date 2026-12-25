@@ -14,10 +14,72 @@ superiores convivem com a barra lateral e com a pesquisa.
 """
 from datetime import date
 
+from django.core.exceptions import FieldError, ValidationError
 from django.db import models
 from django.utils import timezone
 from django.contrib import admin
 from dominios.admin_dashboard_mixins import AdminDashboardAndTopFilterMixin
+
+
+def filtrar_por_acordo_pagador(queryset, valor):
+    """Aplica com segurança o filtro PJ/PF/acordo às três telas financeiras.
+
+    Pré-Fatura e Fatura usam o pagador salvo no próprio registro; recorrem ao
+    acordo de origem somente se o snapshot estiver vazio. AcordoFaturamento
+    filtra seus campos diretamente. Valores malformados não produzem FieldError
+    nem ValueError na changelist.
+    """
+    if not isinstance(valor, str) or ':' not in valor:
+        return queryset
+
+    prefixo, identificador = valor.split(':', 1)
+    modelo = queryset.model
+    campos = {campo.name: campo for campo in modelo._meta.get_fields()}
+    acordo_field = campos.get('acordo_faturamento')
+    acordo_relacionado = bool(acordo_field and acordo_field.is_relation)
+
+    if prefixo not in ('pj', 'pf', 'acordo'):
+        return queryset
+
+    try:
+        if prefixo in ('pj', 'pf'):
+            nome_campo = 'pagador_pj' if prefixo == 'pj' else 'pagador_pf'
+            campo = campos.get(nome_campo)
+            if campo is None:
+                if not acordo_relacionado:
+                    return queryset.none()
+                campo_acordo = AcordoFaturamento._meta.get_field(nome_campo)
+                identificador = campo_acordo.target_field.to_python(identificador)
+                return queryset.filter(**{
+                    f'acordo_faturamento__{nome_campo}_id': identificador
+                }).distinct()
+
+            identificador = campo.target_field.to_python(identificador)
+            filtro = models.Q(**{f'{nome_campo}_id': identificador})
+            if acordo_relacionado:
+                filtro |= models.Q(**{
+                    f'{nome_campo}__isnull': True,
+                    f'acordo_faturamento__{nome_campo}_id': identificador,
+                })
+            return queryset.filter(filtro).distinct()
+
+        if prefixo == 'acordo':
+            campo_pk = modelo._meta.pk
+            identificador = campo_pk.to_python(identificador)
+            if modelo._meta.model_name == 'acordofaturamento':
+                return queryset.filter(pk=identificador).distinct()
+            if acordo_relacionado:
+                acordo_field = campos['acordo_faturamento']
+                identificador = acordo_field.target_field.to_python(identificador)
+                return queryset.filter(
+                    acordo_faturamento_id=identificador).distinct()
+            return queryset.none()
+    except (FieldError, TypeError, ValueError, ValidationError):
+        return queryset.none()
+
+    return queryset
+
+
 class AcordoFaturamentoPagadorFilter(admin.SimpleListFilter):
     title = 'Acordo / Pagador'
     parameter_name = 'acordo_faturamento_pagador'
@@ -43,22 +105,14 @@ class AcordoFaturamentoPagadorFilter(admin.SimpleListFilter):
         valor = self.value()
         if isinstance(valor, (list, tuple)):
             valor = valor[0] if valor else None
-        if not valor or not isinstance(valor, str):
+        # O dropdown do topo passa pela mesma query string mas não deve ser
+        # consumido pelo parser de filtros laterais do Django: a aplicação
+        # acontece em FaturasDashboardMixin.get_queryset e no queryset real da
+        # ChangeList de baixas. Esta classe permanece para compatibilidade com
+        # URLs antigas e o filtro lateral legado.
+        if not valor or not (valor.startswith(('pj:', 'pf:', 'acordo:'))):
             return queryset
-        model = queryset.model
-        if valor.startswith('pj:'):
-            if any(f.name == 'pagador_pj' for f in model._meta.get_fields()):
-                return queryset.filter(pagador_pj_id=valor[3:]).distinct()
-            return queryset.filter(acordo_faturamento__pagador_pj_id=valor[3:]).distinct()
-        if valor.startswith('pf:'):
-            if any(f.name == 'pagador_pf' for f in model._meta.get_fields()):
-                return queryset.filter(pagador_pf_id=valor[3:]).distinct()
-            return queryset.filter(acordo_faturamento__pagador_pf_id=valor[3:]).distinct()
-        if valor.startswith('acordo:'):
-            if model._meta.model_name == 'acordofaturamento':
-                return queryset.filter(pk=valor.split(':', 1)[1]).distinct()
-            return queryset.filter(acordo_faturamento_id=valor.split(':', 1)[1]).distinct()
-        return queryset
+        return filtrar_por_acordo_pagador(queryset, valor)
 
 
 def _money(valor):
@@ -293,42 +347,7 @@ class FaturasDashboardMixin(AdminDashboardAndTopFilterMixin):
         acordo_filtro = (request.GET.get('acordo_faturamento_pagador')
                          or request.GET.get('AcordoFaturamento_pagador'))
         if acordo_filtro:
-            # AcordoFaturamento possui um CharField com o mesmo nome do
-            # modelo (`acordo_faturamento`); só Pré-Fatura/Fatura possuem a
-            # relação FK. Não confundir a coincidência de nome com relação.
-            tem_acordo = any(
-                campo.name == 'acordo_faturamento' and campo.is_relation
-                for campo in self.model._meta.get_fields()
-            )
-            if acordo_filtro.startswith('pj:'):
-                pagador_id = acordo_filtro[3:]
-                if tem_acordo:
-                    # Pré-Faturas/Faturas mantêm o pagador copiado no registro,
-                    # mas também consultamos o acordo de origem para incluir
-                    # registros históricos/importados cujo snapshot esteja nulo
-                    # ou divergente.
-                    queryset = queryset.filter(
-                        models.Q(pagador_pj_id=pagador_id)
-                        | models.Q(pagador_pj__isnull=True,
-                                   acordo_faturamento__pagador_pj_id=pagador_id))
-                else:
-                    queryset = queryset.filter(pagador_pj_id=pagador_id)
-            elif acordo_filtro.startswith('pf:'):
-                pagador_id = acordo_filtro[3:]
-                if tem_acordo:
-                    queryset = queryset.filter(
-                        models.Q(pagador_pf_id=pagador_id)
-                        | models.Q(pagador_pf__isnull=True,
-                                   acordo_faturamento__pagador_pf_id=pagador_id))
-                else:
-                    queryset = queryset.filter(pagador_pf_id=pagador_id)
-            elif acordo_filtro.startswith(('acordo:', 'AcordoFaturamento:')):
-                pk_val = acordo_filtro.split(':', 1)[1]
-                if self.model._meta.model_name == 'acordofaturamento':
-                    queryset = queryset.filter(pk=pk_val)
-                else:
-                    queryset = queryset.filter(acordo_faturamento_id=pk_val)
-            queryset = queryset.distinct()
+            queryset = filtrar_por_acordo_pagador(queryset, acordo_filtro)
         return queryset
     def get_top_dropdown_subfilters(self, request):
         """Selects da barra superior: Convênio (do Convênio e/ou da Fatura) e
@@ -365,27 +384,32 @@ class FaturasDashboardMixin(AdminDashboardAndTopFilterMixin):
                 for campo in self.model._meta.get_fields()
             )
             if tem_acordo_relacionado:
-                # Na listview de Pré-Faturas/Faturas, derive as opções dos
-                # registros dessas telas, incluindo seus acordos relacionados.
-                # Esse select_related NÃO pode ser usado na listview de acordos,
-                # porque AcordoFaturamento não tem relação consigo mesmo.
-                registros = self.model._default_manager.select_related(
-                    'pagador_pj', 'pagador_pf',
-                    'acordo_faturamento__pagador_pj',
-                    'acordo_faturamento__pagador_pf',
-                )
-                for registro in registros:
-                    acordo = registro.acordo_faturamento
-                    pagador_pj = registro.pagador_pj or acordo.pagador_pj
-                    pagador_pf = registro.pagador_pf or acordo.pagador_pf
-                    if pagador_pj:
-                        chave, rotulo = f'pj:{pagador_pj.pk}', str(pagador_pj)
-                    elif pagador_pf:
-                        chave, rotulo = f'pf:{pagador_pf.pk}', str(pagador_pf)
-                    else:
-                        chave = f'acordo:{acordo.pk}'
-                        rotulo = f'{acordo.acordo_faturamento} (sem pagador)'
-                    grupos.setdefault(chave, rotulo)
+                # As opções vêm das rows deste modelo, mas o iterador usa manager
+                # base (sem filtro do status default) para também oferecer pagadores
+                # de registros históricos/inativos.
+                try:
+                    registros = self.model._default_manager.select_related(
+                        'pagador_pj', 'pagador_pf',
+                        'acordo_faturamento__pagador_pj',
+                        'acordo_faturamento__pagador_pf',
+                    )
+                    for registro in registros:
+                        acordo = registro.acordo_faturamento
+                        pagador_pj = registro.pagador_pj or acordo.pagador_pj
+                        pagador_pf = registro.pagador_pf or acordo.pagador_pf
+                        if pagador_pj:
+                            chave, rotulo = f'pj:{pagador_pj.pk}', str(pagador_pj)
+                        elif pagador_pf:
+                            chave, rotulo = f'pf:{pagador_pf.pk}', str(pagador_pf)
+                        else:
+                            chave = f'acordo:{acordo.pk}'
+                            rotulo = f'{acordo.acordo_faturamento} (sem pagador)'
+                        grupos.setdefault(chave, rotulo)
+                except (FieldError, TypeError, ValueError, ValidationError):
+                    # Se os lookups das opções não puderem ser montados, renderiza
+                    # o seletor vazio; não deixa uma variável fora do escopo causar
+                    # NameError e 500 em Pré-Fatura/Fatura.
+                    return []
             else:
                 for acordo in AcordoFaturamento.objects.filter(status='A').select_related(
                         'pagador_pj', 'pagador_pf'):

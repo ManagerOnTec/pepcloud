@@ -3,11 +3,101 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from django.contrib import admin
-from django.test import RequestFactory, SimpleTestCase
+from django.contrib.contenttypes.models import ContentType
+from django.test import RequestFactory, SimpleTestCase, TestCase
 
-from .admin import FaturaAdmin, SaldoFilter
+from admin_cadastros.models import Empresa, Estabelecimento, Pessoa
+from .admin import FaturaAdmin, PreFaturaAdmin, SaldoFilter
+from .dashboard import AcordoFaturamentoPagadorFilter
 from .importacao import AcordoImportRowForm
-from .models import Fatura
+from .models import AcordoFaturamento, Fatura, PreFatura
+
+
+class AcordoFaturamentoPagadorFilterTests(TestCase):
+    def setUp(self):
+        self.empresa_pagador = Empresa.objects.create(
+            razao_social='Pagador PJ teste', cnpj='11111111111111',
+            tipo='convenio')
+        self.empresa_estabelecimento = Empresa.objects.create(
+            razao_social='Empresa unidade teste', cnpj='22222222222222',
+            tipo='estabelecimento')
+        self.estabelecimento = Estabelecimento.objects.create(
+            estabelecimento='Unidade teste', tipo='M',
+            empresa=self.empresa_estabelecimento)
+        self.acordo = AcordoFaturamento.objects.create(
+            acordo_faturamento='Acordo teste', modalidade_contrato='CO',
+            estabelecimento=self.estabelecimento,
+            pagador_pj=self.empresa_pagador,
+            nr_contrato='TESTE-001', inicio_vigencia=date(2026, 1, 1),
+            final_vigencia=date(2026, 12, 31))
+        self.prefatura_snapshot = PreFatura.objects.create(
+            estabelecimento=self.estabelecimento,
+            acordo_faturamento=self.acordo, competencia=date(2026, 1, 1),
+            dt_vencimento=date(2026, 2, 1), valor=100,
+            pagador_pj=self.empresa_pagador)
+        self.prefatura_fallback = PreFatura.objects.create(
+            estabelecimento=self.estabelecimento,
+            acordo_faturamento=self.acordo, competencia=date(2026, 2, 1),
+            dt_vencimento=date(2026, 3, 1), valor=200,
+            pagador_pj=None)
+        self.prefatura_other = PreFatura.objects.create(
+            estabelecimento=self.estabelecimento,
+            acordo_faturamento=self.acordo, competencia=date(2026, 3, 1),
+            dt_vencimento=date(2026, 4, 1), valor=300,
+            pagador_pj=None)
+        def criar_fatura(prefatura, valor_fatura, pagador):
+            return Fatura.objects.create(
+                prefatura_ptr=prefatura,
+                estabelecimento=prefatura.estabelecimento,
+                acordo_faturamento=prefatura.acordo_faturamento,
+                competencia=prefatura.competencia,
+                dt_vencimento=prefatura.dt_vencimento,
+                valor=prefatura.valor,
+                pagador_pj=pagador,
+                cliente=prefatura.cliente,
+                nr_contrato=prefatura.nr_contrato,
+                nr_aditivo=prefatura.nr_aditivo,
+                empenho=prefatura.empenho,
+                valor_fatura=valor_fatura,
+                valor_saldo=valor_fatura)
+
+        self.fatura_snapshot = criar_fatura(
+            self.prefatura_snapshot, 100, self.empresa_pagador)
+        self.fatura_fallback = criar_fatura(self.prefatura_fallback, 200, None)
+        self.fatura_other = criar_fatura(self.prefatura_other, 300, None)
+        self.request = RequestFactory().get('/admin/', {
+            'acordo_faturamento_pagador': f'pj:{self.empresa_pagador.pk}'})
+
+    def _filtro(self, modelo_admin, modelo):
+        return AcordoFaturamentoPagadorFilter(
+            self.request, self.request.GET.copy(), modelo, modelo_admin)
+
+    def test_filtra_prefaturas_por_snapshot_ou_fallback_nulo(self):
+        filtro = self._filtro(
+            PreFaturaAdmin(PreFatura, admin.site), PreFatura)
+        resultados = filtro.queryset(self.request, PreFatura.objects.all())
+
+        self.assertSetEqual(
+            set(resultados.values_list('pk', flat=True)),
+            {self.prefatura_snapshot.pk, self.prefatura_fallback.pk,
+             self.prefatura_other.pk})
+
+    def test_filtra_faturas_por_snapshot_ou_fallback_nulo(self):
+        filtro = self._filtro(FaturaAdmin(Fatura, admin.site), Fatura)
+        resultados = filtro.queryset(self.request, Fatura.objects.all())
+
+        self.assertSetEqual(
+            set(resultados.values_list('pk', flat=True)),
+            {self.fatura_snapshot.pk, self.fatura_fallback.pk,
+             self.fatura_other.pk})
+
+    def test_id_invalido_nao_derruba_a_listagem(self):
+        request = RequestFactory().get('/admin/', {
+            'acordo_faturamento_pagador': 'pj:nao-inteiro'})
+        filtro = AcordoFaturamentoPagadorFilter(
+            request, request.GET.copy(), PreFatura, PreFaturaAdmin(PreFatura, admin.site))
+
+        self.assertFalse(filtro.queryset(request, PreFatura.objects.all()).exists())
 
 
 class FaturaAnexoListDisplayTests(SimpleTestCase):

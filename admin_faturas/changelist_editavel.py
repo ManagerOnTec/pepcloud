@@ -587,6 +587,7 @@ class ChangeListBaixaFatura(ChangeListEditavel):
         #    (`status`, `competencia`, `AcordoFaturamento_pagador`, `estabelecimento`)
         #    são lidos pelos próprios filtros no passo 2.
         from datetime import datetime
+        from admin_faturas.dashboard import filtrar_por_acordo_pagador
 
         admin = self.model_admin
         filtros_laterais = set()
@@ -619,6 +620,18 @@ class ChangeListBaixaFatura(ChangeListEditavel):
         }
         filtros = {}
         periodo = {}
+        pagador_valor = (
+            request.GET.get('acordo_faturamento_pagador')
+            or request.GET.get('AcordoFaturamento_pagador'))
+        if not pagador_valor:
+            for spec in getattr(self, 'filter_specs', ()):
+                if getattr(spec, 'parameter_name', None) == 'acordo_faturamento_pagador':
+                    pagador_valor = spec.value()
+                    if isinstance(pagador_valor, (list, tuple)):
+                        pagador_valor = pagador_valor[0] if pagador_valor else None
+                    break
+        if pagador_valor and not isinstance(pagador_valor, str):
+            pagador_valor = str(pagador_valor)
         # A URL chega montada pelo Django com o nome do campo da BAIXA
         # (`dt_recebimento__year`); na grade de faturas ele vira
         # `dt_vencimento__year` (as colunas da linha são da fatura).
@@ -628,6 +641,12 @@ class ChangeListBaixaFatura(ChangeListEditavel):
         for chave, valores in request.GET.lists():
             campo = chave.split('__')[0]
             if chave in filtros_laterais:
+                continue
+            if chave in ('acordo_faturamento_pagador',
+                         'AcordoFaturamento_pagador'):
+                continue
+            if campo == 'acordo_faturamento_pagador':
+                pagador_valor = valores[0] if valores else pagador_valor
                 continue
             sufixo_chave = ''
             if campo not in campos_fatura:
@@ -661,6 +680,8 @@ class ChangeListBaixaFatura(ChangeListEditavel):
             faturas = faturas.filter(**periodo)
         if filtros:
             faturas = faturas.filter(**filtros)
+        if pagador_valor:
+            faturas = filtrar_por_acordo_pagador(faturas, pagador_valor)
         faturas = faturas.distinct()
 
         # 2) Filtros da barra lateral (`list_filter`), com o valor da URL.

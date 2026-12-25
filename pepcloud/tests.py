@@ -2,7 +2,7 @@ from unittest.mock import Mock, patch
 
 from django.db import OperationalError
 from django.http import HttpResponse
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 
 from pepcloud.error_handling import (
     DatabaseResilienceMiddleware,
@@ -131,3 +131,83 @@ class ErrorHandlingTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response['Content-Type'], 'application/json')
+
+
+class AdminClearAllFiltersTests(SimpleTestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.test import RequestFactory
+        from pepcloud.admin_filters_middleware import AdminFiltrosSessaoMiddleware
+
+        self.factory = RequestFactory()
+        self.middleware_class = AdminFiltrosSessaoMiddleware
+        self.user = SimpleNamespace(is_authenticated=True, is_staff=True)
+        self.FallbackStorage = FallbackStorage
+
+    def _request(self, path, query=''):
+        request = self.factory.get(path + query)
+        request.user = self.user
+        request.session = {
+            'admin_filtros:admin_faturas.prefatura': 'status=A&q=texto',
+        }
+        request._messages = self.FallbackStorage(request)
+        return request
+
+    def test_clear_link_request_deletes_saved_filters_for_that_screen(self):
+        path = '/admin/admin_faturas/prefatura/'
+        request = self._request(path, '?limpar_filtros=1')
+        middleware = self.middleware_class(lambda req: HttpResponse())
+
+        response = middleware(request)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], path)
+        self.assertNotIn('admin_filtros:admin_faturas.prefatura', request.session)
+
+    def test_clear_link_only_clears_current_changelist_session(self):
+        path = '/admin/admin_faturas/prefatura/'
+        request = self._request(path, '?limpar_filtros=1')
+        request.session['admin_filtros:admin_faturas.fatura'] = 'status=I'
+        middleware = self.middleware_class(lambda req: HttpResponse())
+
+        middleware(request)
+
+        self.assertNotIn('admin_filtros:admin_faturas.prefatura', request.session)
+        self.assertEqual(
+            request.session['admin_filtros:admin_faturas.fatura'], 'status=I')
+
+    def test_resolve_failure_does_not_break_non_changelist_admin_pages(self):
+        request = self._request('/admin/login/', '?limpar_filtros=1')
+        middleware = self.middleware_class(lambda req: HttpResponse('ok'))
+
+        response = middleware(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'ok')
+
+
+@override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+class AdminClearAllFiltersRenderingTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.user = get_user_model().objects.create_superuser(
+            username='clear-filters-test', password='teste',
+            email='clear-filters@example.com')
+        self.client.force_login(self.user)
+
+    def test_global_clear_is_available_on_admin_without_top_dashboard(self):
+        response = self.client.get(
+            '/admin/admin_relatorios/gerenciadorrelatoriogeral/?status=A')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Limpar Todos os Filtros')
+        self.assertContains(response, '?limpar_filtros=1')
+
+    def test_global_clear_is_available_on_admin_with_top_dashboard(self):
+        response = self.client.get('/admin/admin_relatorios/relatorio/?pdf_ativo=I')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Limpar Todos os Filtros')
+        self.assertContains(response, '?limpar_filtros=1')

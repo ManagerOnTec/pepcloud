@@ -461,6 +461,8 @@ class Ala(models.Model):
         Estabelecimento, on_delete=models.PROTECT, related_name='alas',
         verbose_name='Estabelecimento')
     nome = models.CharField(max_length=100, verbose_name='Nome da Ala')
+    observacao = models.TextField(
+        blank=True, null=True, verbose_name='Observação')
     internacao = models.BooleanField(
         default=False, verbose_name='Ala de Internação',
         help_text='Define se os setores desta ala podem receber leitos.')
@@ -509,6 +511,8 @@ class Setor(models.Model):
         Ala, on_delete=models.PROTECT, related_name='setores',
         verbose_name='Ala')
     nome = models.CharField(max_length=100, verbose_name='Nome do Setor')
+    observacao = models.TextField(
+        blank=True, null=True, verbose_name='Observação')
     status = models.CharField(
         max_length=1, choices=status_choices, default='A', verbose_name='Status')
     dt_registro = models.DateTimeField(

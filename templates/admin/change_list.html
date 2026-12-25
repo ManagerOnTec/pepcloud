@@ -57,6 +57,15 @@
     <div class="module{% if cl.has_filters %} filtered{% endif %}" id="changelist">
       <div class="changelist-form-container">
         {% include "admin/includes/top_filter_and_kpis.html" %}
+        {% if not top_filter_config %}
+          <div class="admin-filter-clear-fallback">
+            {% if cl.has_active_filters or request.GET or admin_filters_saved %}
+              <a href="{{ request.path }}?limpar_filtros=1" class="top-filter-quick-clear" title="Limpa todos os filtros e a busca desta listagem, inclusive os gravados na sessão">✕ Limpar Todos os Filtros</a>
+            {% else %}
+              <span class="top-filter-quick-clear is-empty" aria-disabled="true" title="Nenhum filtro ativo">✕ Limpar Todos os Filtros</span>
+            {% endif %}
+          </div>
+        {% endif %}
         {% comment %}
           A BUSCA da listagem é a do painel de filtros
           (`top_filter_and_kpis.html` → `topPatientSearchForm`, campo `q`).

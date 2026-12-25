@@ -523,7 +523,7 @@ class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
         'id', 'tipo_badge', 'paciente_info', 'atendimento_link',
         'link_pdf', 'dt_registro', 'us_registro', 'status_badge'
     )
-    list_display_links = ('id', 'tipo_badge')
+    
     list_filter = (
         PDFAtivoFilter,
         ModuloProntuarioFilter,

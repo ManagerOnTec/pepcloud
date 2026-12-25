@@ -48,19 +48,10 @@
       </svg>
       Filtros Analíticos Rápidos
     </span>
-    {% if has_active_top_filter or search_query or current_paciente_id %}
-      {# A limpeza passa pelo middleware (limpar_filtros=1): apaga URL + sessão. #}
-      <a href="{{ request.path }}?limpar_filtros=1" class="top-filter-quick-clear"
-         title="Os filtros ficam gravados na sua sessão; eles só saem quando você limpa">
-        <span>✕ Limpar Todos os Filtros</span>
-      </a>
-    {% else %}
-      {# Sem filtro ativo: o botão fica esmaecido e não navega (AGENTS.md). #}
-      <a href="{{ request.path }}" class="top-filter-quick-clear is-empty"
-         title="Nenhum filtro ativo">
-        <span>✕ Limpar Todos os Filtros</span>
-      </a>
-    {% endif %}
+    <a href="{{ request.path }}?limpar_filtros=1" class="top-filter-quick-clear"
+       title="Limpa todos os filtros e a busca desta listagem, inclusive os gravados na sessão">
+      <span>✕ Limpar Todos os Filtros</span>
+    </a>
   </div>
 
   <!-- Barra de Digitação e Busca Rápida por Paciente -->
@@ -166,7 +157,7 @@
           <span class="filter-group-label">{{ sub.label }}:</span>
           <select class="top-subfilter-select" onchange="if (this.value) window.location.href=this.value;">
             {% for opt in sub.options %}
-              <option value="{{ opt.url }}" {% if opt.selected %}selected{% endif %}>{{ opt.label }}</option>
+              <option value="{% if opt.value %}{{ opt.value }}{% else %}{{ opt.url }}{% endif %}" {% if opt.selected %}selected{% endif %}>{{ opt.label }}</option>
             {% endfor %}
           </select>
         </label>

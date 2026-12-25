@@ -77,6 +77,8 @@ class AdminFiltrosSessaoMiddleware:
                         chave = (
                             f'{_CHAVE_SESSAO_PREFIXO}{app_label}.{model_name}'
                         )
+                        request.admin_filters_saved = bool(
+                            request.session.get(chave))
                         resposta = self._tratar_changelist(request, chave)
                         if resposta is not None:
                             return resposta
@@ -92,10 +94,7 @@ class AdminFiltrosSessaoMiddleware:
                 del request.session[chave]
             messages.info(
                 request,
-                'Filtros desta listagem foram limpos. Enquanto você navega, '
-                'os filtros continuam gravados na sua sessão e reaparecem '
-                'nesta tela; eles só são removidos quando você usa '
-                '“✕ Limpar Todos os Filtros”.',
+                'Todos os filtros desta listagem foram removidos.',
             )
             return HttpResponseRedirect(request.path)
 

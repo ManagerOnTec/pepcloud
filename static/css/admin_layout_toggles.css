@@ -734,6 +734,17 @@ html.hide-top-filter div.xfull {
     padding-bottom: 8px;
 }
 
+/* Limpeza global sempre visível: em telas com filtro superior fica logo abaixo
+   do painel; sem filtro superior, aparece antes dos filtros laterais. */
+.admin-filter-clear-fallback {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 10px;
+}
+.admin-filter-clear-with-top {
+    margin: -6px 0 10px;
+}
+
 /* O título cresce e empurra o botão de ocultar para a DIREITA (antes o
    `margin-left:auto` do botão disputava espaço com o título). */
 .top-filter-header .top-filter-title {

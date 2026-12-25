@@ -388,10 +388,9 @@ class PreFaturaAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, ExclusaoEmLot
 
     search_fields = ['pagador_pj__empresa', 'pagador_pf__nome', 'empenho',
                      'dia_envio', 'cliente', 'nr_contrato', 'nr_aditivo']
-    list_filter = [StatusFilterAdminMixin,
+    list_filter = [AcordoFaturamentoPagadorFilter, StatusFilterAdminMixin,
                    PreFaturadoQueryFilter, EmpenhoPreFaturaFilter,
                    EstabelecimentoFilterAdminMixin,
-                   'pagador_pj', 'pagador_pf',
                    'cliente', 'dia_envio', CustomDateFilter]
     ordering = ['competencia', 'cliente', 'nr_contrato',
                 'nr_aditivo', 'valor', 'dia_envio', 'pre_faturado', 'id']
@@ -731,6 +730,15 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
         from .changelist_editavel import ChangeListEditavel
         return ChangeListEditavel
 
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        valor = (request.GET.get('acordo_faturamento_pagador')
+                 or request.GET.get('AcordoFaturamento_pagador'))
+        if valor:
+            from .dashboard import filtrar_por_acordo_pagador
+            queryset = filtrar_por_acordo_pagador(queryset, valor)
+        return queryset
+
     # A geração de pré-faturas é feita pelo botão "Pré-faturar" de cada linha
     # (`gerar_prefaturas_button`). Não existe ação em lote: ela recebia o
     # ModelAdmin no lugar do acordo e não gerava nada.
@@ -750,7 +758,7 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
     readonly_fields = ['us_registro', 'dt_registro',
                        'us_atualizacao', 'dt_atualizacao']
     list_filter = (
-        AcordoFaturamentoPagadorFilter, StatusFilterAdminMixin,
+        StatusFilterAdminMixin,
         EstabelecimentoFilterAdminMixin,
         EmpenhoAcordoFaturamentoFilter, 'cliente', 'pre_faturado',
         'dia_envio', 'dias_pagamento', 'modo_fatura', 'dt_registro',
@@ -2164,6 +2172,15 @@ class FaturaAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, ExclusaoEmLoteCo
         from .changelist_editavel import ChangeListEditavel
         return ChangeListEditavel
 
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        valor = (request.GET.get('acordo_faturamento_pagador')
+                 or request.GET.get('AcordoFaturamento_pagador'))
+        if valor:
+            from .dashboard import filtrar_por_acordo_pagador
+            queryset = filtrar_por_acordo_pagador(queryset, valor)
+        return queryset
+
     actions = ['export_as_xls', 'finalizar_faturas_em_lote',
                'abrir_faturas_em_lote',
                'excluir_selecionados']
@@ -2358,10 +2375,11 @@ class FaturaAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, ExclusaoEmLoteCo
         return {str(pk) for pk in pks}
     search_fields = ['pagador_pj__empresa', 'pagador_pf__nome',
                      'nr_contrato', 'nr_aditivo', 'descricao', 'nr_nota_fiscal']
-    list_filter = [FaturadoStatusFilter, NotaFiscalFilter, ArquivoNotaFiscalFilter,
+    list_filter = [AcordoFaturamentoPagadorFilter, FaturadoStatusFilter,
+                   NotaFiscalFilter, ArquivoNotaFiscalFilter,
                    SaldoFilter, StatusFilterAdminMixin,
                    EstabelecimentoFilterAdminMixin,
-                   'pagador_pj', 'pagador_pf', 'cliente', 'dia_envio', CustomDateFilter]
+                   'cliente', 'dia_envio', CustomDateFilter]
     ordering = ['competencia', 'cliente',
                 'nr_contrato', 'nr_aditivo', 'valor', 'dia_envio', 'faturado', 'id']
     list_per_page = 99
