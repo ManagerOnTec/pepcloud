@@ -9,6 +9,7 @@
 - Medicamento é uma classificação do Grupo (`Grupo.grupo_de_medicamento`), não um campo de Produto.
 - Prescritível quando o grupo libera (`Grupo.pode_ser_prescrito`) ou o próprio produto tem a exceção (`Produto.pode_ser_prescrito`).
 - As queries dos filtros do topo precisam preservar os filtros nativos do admin e poder ser combinadas.
+- A listagem de Produtos deve aceitar `?all=1` para montar a tabela com todos os registros do recorte atual, sem o limite padrão do Django.
 - Admins seguem o padrão obrigatório dos admins do `AGENTS.md`.
 
 ## Menu e telas

@@ -451,7 +451,21 @@ class FilterAdminByStatusMixin:
         return field
 
 
-class SomenteLeituraEstatisticoAdminMixin:
+class AuditoriaSomenteLeituraAdminMixin:
+    """Garante que os campos de auditoria não sejam editáveis pelo admin."""
+
+    campos_auditoria = ('us_registro', 'dt_registro',
+                        'us_atualizacao', 'dt_atualizacao')
+
+    def get_readonly_fields(self, request, obj=None):
+        read_only = list(super().get_readonly_fields(request, obj=obj))
+        for nome in self.campos_auditoria:
+            if nome not in read_only:
+                read_only.append(nome)
+        return tuple(read_only)
+
+
+class SomenteLeituraEstatisticoAdminMixin(AuditoriaSomenteLeituraAdminMixin):
     """
     Transforma o ModelAdmin em um módulo ESTATÍSTICO (somente consulta).
 
@@ -1009,7 +1023,7 @@ class AdminEstabelecimentoPadraoMixin:
         super().save_model(request, obj, form, change)
 
 
-class AdminSaveModelAuditMixin:
+class AdminSaveModelAuditMixin(AuditoriaSomenteLeituraAdminMixin):
     """
     Mixin para salvar os campos de auditoria como 'us_registro', 'dt_registro',
     'us_atualizacao', e 'dt_atualizacao' nos ModelAdmins.

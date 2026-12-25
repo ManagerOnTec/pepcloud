@@ -1,1 +1,59 @@
-from django.test import TestCase
+from io import BytesIO
+
+from django.contrib.auth import get_user_model
+from django.contrib import admin
+from django.test import RequestFactory, TestCase
+from PIL import Image as PILImage
+from reportlab.lib.utils import ImageReader
+
+from admin_relatorios.rel_header import genHeaderRel
+from documentos_legais.models import TipoDocumentoLegal, ModeloDocumentoLegal
+
+
+class GenHeaderRelTest(TestCase):
+    def _logo_bytes(self):
+        buffer = BytesIO()
+        PILImage.new('RGB', (40, 20), 'red').save(buffer, format='PNG')
+        return buffer.getvalue()
+
+    def test_aceita_stream_bytesio(self):
+        header = genHeaderRel(BytesIO(self._logo_bytes()), 'Título', 'Direita', 180, 16)
+        self.assertIsNotNone(header)
+
+    def test_aceita_image_reader_sem_levantar_type_error(self):
+        header = genHeaderRel(
+            ImageReader(BytesIO(self._logo_bytes())), 'Título', 'Direita', 180, 16)
+        self.assertIsNotNone(header)
+
+    def test_aceita_logo_ausente(self):
+        header = genHeaderRel(None, 'Título', None, 180, 16)
+        self.assertIsNotNone(header)
+
+
+class AuditoriaAdminReadonlyTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.usuario = get_user_model().objects.create_superuser(
+            'auditoria_admin', 'auditoria@example.com', 'senha')
+
+    def setUp(self):
+        self.request = RequestFactory().get('/admin/')
+        self.request.user = self.usuario
+
+    def test_tipo_documento_legal_auditoria_somente_leitura(self):
+        model_admin = admin.site._registry[TipoDocumentoLegal]
+        campos = model_admin.get_readonly_fields(self.request)
+        for campo in ('us_registro', 'dt_registro',
+                      'us_atualizacao', 'dt_atualizacao'):
+            self.assertIn(campo, campos)
+        form_class = model_admin.get_form(self.request)
+        for campo in ('us_registro', 'dt_registro',
+                      'us_atualizacao', 'dt_atualizacao'):
+            self.assertNotIn(campo, form_class.base_fields)
+
+    def test_modelo_documento_legal_auditoria_somente_leitura(self):
+        model_admin = admin.site._registry[ModeloDocumentoLegal]
+        campos = model_admin.get_readonly_fields(self.request)
+        for campo in ('us_registro', 'dt_registro',
+                      'us_atualizacao', 'dt_atualizacao'):
+            self.assertIn(campo, campos)

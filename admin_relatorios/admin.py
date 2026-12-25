@@ -28,6 +28,7 @@ from .export_services import (
 @admin.register(GerenciadorRelatorioGeral)
 class GerenciadorRelatorioGeralAdmin(admin.ModelAdmin):
     form = GerenciadorRelatorioGeralForm
+    readonly_fields = ('us_registro', 'dt_registro', 'us_atualizacao', 'dt_atualizacao')
     list_display = ('dados_header', 'dados_right_header',
                     'dados_footer', 'estabelecimento', 'status')
     list_filter = ('estabelecimento', 'status')
@@ -66,6 +67,7 @@ class GerenciadorRelatorioGeralAdmin(admin.ModelAdmin):
 @admin.register(GerenciadorRelatorioPersonalizado)
 class GerenciadorRelatorioPersonalizadoAdmin(admin.ModelAdmin):
     form = GerenciadorRelatorioPersonalizadoForm
+    readonly_fields = ('us_registro', 'dt_registro', 'us_atualizacao', 'dt_atualizacao')
     list_display = ('relatorio', 'tipo_evolucao', 'tipo_exame', 'tipo_documento_legal', 'dados_header',
                     'dados_right_header', 'dados_footer', 'estabelecimento', 'status')
     list_filter = ('relatorio', 'tipo_evolucao', 'tipo_exame', 'tipo_documento_legal', 'estabelecimento', 'status')
@@ -291,6 +293,7 @@ class ModuloProntuarioFilter(admin.SimpleListFilter):
 
 @admin.register(Relatorio)
 class RelatorioAdmin(AdminDashboardAndTopFilterMixin, admin.ModelAdmin):
+    readonly_fields = ('us_registro', 'dt_registro', 'us_atualizacao', 'dt_atualizacao')
     dashboard_date_field = 'dt_registro'
     # LOOKUP de tipo de data no filtro do TOPO (como em Faturas/Pagamentos):
     # o usuário escolhe o campo de data (Registro, etc.) antes de informar o

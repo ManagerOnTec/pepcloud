@@ -12,7 +12,6 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from admin_relatorios.models import GerenciadorRelatorioGeral, GerenciadorRelatorioPersonalizado, Relatorio
@@ -266,13 +265,15 @@ def gerar_pdf_documento_legal(documento, reservar_assinatura_digital=False):
     footer_data = None
 
     if gerenciador_relatorio:
-        # Ler o logo pelo storage (bytes + ImageReader) para funcionar também
-        # no GCP/GCS, onde FieldFile.path não existe.
-        logo_reader = None
+        # Ler o logo pelo storage (bytes) para funcionar também no
+        # GCP/GCS, onde FieldFile.path não existe. O ReportLab Image aceita
+        # um stream BytesIO; ImageReader não pode ser passado como filename
+        # (os.path.splitext levanta TypeError com ele).
         if gerenciador_relatorio.logo_header:
             with gerenciador_relatorio.logo_header.open('rb') as arquivo_logo:
-                logo_reader = ImageReader(BytesIO(arquivo_logo.read()))
-        logo_path = logo_reader
+                logo_bytes = arquivo_logo.read()
+            if logo_bytes:
+                logo_path = BytesIO(logo_bytes)
         header_data = str(gerenciador_relatorio.dados_header) if gerenciador_relatorio.dados_header else None
         right_data = str(gerenciador_relatorio.dados_right_header) if gerenciador_relatorio.dados_right_header else None
         footer_data = str(gerenciador_relatorio.dados_footer) if gerenciador_relatorio.dados_footer else None

@@ -1,3 +1,5 @@
+import sys
+
 from smart_selects.form_fields import ChainedModelChoiceField
 from django.contrib import admin
 from django.db import models
@@ -276,6 +278,12 @@ class ProdutoAdmin(AdminDashboardAndTopFilterMixin, ExportToXLSMixin,
 
     # A barra de período opera sobre a data de cadastro do produto.
     dashboard_date_field = 'dt_registro'
+
+    # "Mostrar todos" no admin: o limite padrão do Django (200) bloqueava o
+    # botão "Show all" quando o estoque tinha mais produtos. A listagem pode
+    # pedir todos os registros do recorte atual; o Django só compara o total
+    # com este número (não faz `<= None`).
+    list_max_show_all = sys.maxsize
 
     # ------------------------------------------------------------------
     # BARRA SUPERIOR: KPIs e filtros por GRUPO/TIPO/CLASSE

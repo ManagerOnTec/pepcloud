@@ -4,7 +4,6 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from admin_estoques.models import Grupo, Produto, TipoProduto, UnidadeMedida, ViaAdministracao
-from admin_cadastros.models import BaseModel
 
 
 @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
@@ -81,6 +80,21 @@ class FiltroTopoTest(TestCase):
             self._produtos(
                 f'?tipo_produto={self.tipo_medicamento.pk}&medicamento=sim&prescritivel=sim'),
             [self.produto_prescricao.descricao, self.produto_excecao.descricao])
+
+    def test_mostrar_todos_monta_tabela_com_todos_os_produtos(self):
+        extra = 220 - Produto.objects.count()
+        Produto.objects.bulk_create([
+            Produto(
+                descricao=f'Produto em massa {indice}',
+                unidade_medida=self.unidade, via=self.via, grupo=self.grupo_material)
+            for indice in range(extra)
+        ])
+        url = reverse('admin:admin_estoques_produto_changelist')
+        response = self.client.get(url + '?all=1')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['cl'].result_count, 220)
+        self.assertEqual(len(response.context['cl'].result_list), 220)
+        self.assertEqual(response.content.count(b'form-row'), 220)
 
     def test_filtros_do_topo_de_grupo_funcionam(self):
         url = reverse('admin:admin_estoques_grupo_changelist')

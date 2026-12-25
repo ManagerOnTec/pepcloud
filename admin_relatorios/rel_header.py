@@ -1,4 +1,7 @@
+from io import BytesIO
+
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Paragraph, Image, Table
 from reportlab.lib import colors
 
@@ -18,6 +21,17 @@ def genHeaderRel(logo_path, header_data, right_data, width, height):
     )
 
     widthList = [width * 15 / 100, width * 70 / 100, width * 15 / 100]
+
+    if isinstance(logo_path, ImageReader):
+        # Alguns geradores ainda passam ImageReader; o flowable Image espera
+        # stream/caminho/bytes (ImageReader não tem caminho de arquivo).
+        imagem = logo_path._image
+        if hasattr(imagem, 'save'):
+            buffer = BytesIO()
+            imagem.save(buffer, format='PNG')
+            logo_path = BytesIO(buffer.getvalue())
+        else:
+            logo_path = imagem
 
     leftImage = Image(
         logo_path, widthList[0], height, kind='proportional') if logo_path else ' '
