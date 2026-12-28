@@ -128,7 +128,16 @@ def gerar_pdf_prontuario(obj, user, assinar=False, assinatura_texto=None):
     ############################################
     # propriedades do PDF
     titulo = f'{nome_modelo}'
-    autor = user.perfil.pessoa.nome
+    autor = 'PEP Cloud'
+    try:
+        perfil = getattr(user, 'perfil', None)
+        pessoa_perfil = getattr(perfil, 'pessoa', None) if perfil else None
+        if pessoa_perfil and getattr(pessoa_perfil, 'nome', None):
+            autor = pessoa_perfil.nome
+        elif user:
+            autor = user.get_full_name() or user.username or autor
+    except Exception:
+        pass
     assunto = f'{titulo}_{vardin.pk}'
     p.setTitle(titulo)
     p.setAuthor(autor)

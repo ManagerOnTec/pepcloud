@@ -58,7 +58,7 @@ from django.views.generic import ListView
 from django.utils.http import urlencode
 from datetime import datetime
 from .models import Atendimento
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from dominios.utils import AccessDenied, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin, avisar_filtros_aplicados
 from django.db.models import F
 from django.conf import settings
@@ -376,21 +376,24 @@ class AtendimentoDetailView(LoginRequiredMixin, CustomPermissionRequiredMixin, F
         ##################
 
         # Obter IDs para botoes anterior e proximo na navegacao do detalhe
-        ids_a = atendimentos.values_list('id', flat=True)
+        ids_a = list(atendimentos.values_list('id', flat=True))
 
-        # Obter o índice do objeto atual na lista de IDs
-        index = list(ids_a).index(self.object.id)
+        # O atendimento atual pode não estar no recorte filtrado (ex.: alta já
+        # registrada, status inativo, filtro de sessão). Nesse caso não há
+        # navegação anterior/próximo — nunca deixar `list.index` derrubar a tela.
+        try:
+            index = ids_a.index(self.object.id)
+        except ValueError:
+            index = None
 
-        # Obter o ID do próximo objeto
-        proximo_id = ids_a[index + 1] if index < len(ids_a) - 1 else None
-
-        # Obter o ID do objeto anterior
-        objeto_anterior_id = ids_a[index - 1] if index > 0 else None
-
-# Se o objeto atual for o único no filtro, definir próximo e anterior como None
-        if len(ids_a) == 1:
+        if index is None:
             proximo_id = None
             objeto_anterior_id = None
+        else:
+            # Obter o ID do próximo objeto
+            proximo_id = ids_a[index + 1] if index < len(ids_a) - 1 else None
+            # Obter o ID do objeto anterior
+            objeto_anterior_id = ids_a[index - 1] if index > 0 else None
 
         # Obter o próximo objeto ou None se não existir
         proximo_objeto = Atendimento.objects.filter(
@@ -417,10 +420,11 @@ class AtendimentoDetailView(LoginRequiredMixin, CustomPermissionRequiredMixin, F
         context['anexo_dois_exists'] = _anexo_existe(self.object.anexo_dois)
         context['anexo_tres_exists'] = _anexo_existe(self.object.anexo_tres)
 
-        from dominios.utils import url_anexo_seguro
-        context['anexo_um_url'] = url_anexo_seguro(self.object.anexo_um)
-        context['anexo_dois_url'] = url_anexo_seguro(self.object.anexo_dois)
-        context['anexo_tres_url'] = url_anexo_seguro(self.object.anexo_tres)
+        for numero, chave in ((1, 'um'), (2, 'dois'), (3, 'tres')):
+            campo = getattr(self.object, f'anexo_{chave}', None)
+            context[f'anexo_{chave}_url'] = (
+                reverse('atendimento_anexo', args=[self.object.pk, numero])
+                if campo and getattr(campo, 'name', None) else '')
 
         context['diagnostico_encaminhamento'] = self.object.diagnostico_encaminhamento.all()
 
@@ -478,10 +482,11 @@ class AtendimentoUpdateView(LoginRequiredMixin, CustomPermissionRequiredMixin, F
 
         # URLs dos anexos calculadas de forma segura: um arquivo ausente ou
         # storage privado/indisponível não pode derrubar a edição com 500.
-        from dominios.utils import url_anexo_seguro
-        context['anexo_um_url'] = url_anexo_seguro(getattr(self.object, 'anexo_um', None))
-        context['anexo_dois_url'] = url_anexo_seguro(getattr(self.object, 'anexo_dois', None))
-        context['anexo_tres_url'] = url_anexo_seguro(getattr(self.object, 'anexo_tres', None))
+        for numero, chave in ((1, 'um'), (2, 'dois'), (3, 'tres')):
+            campo = getattr(self.object, f'anexo_{chave}', None)
+            context[f'anexo_{chave}_url'] = (
+                reverse('atendimento_anexo', args=[self.object.pk, numero])
+                if campo and getattr(campo, 'name', None) else '')
 
         return context
 
@@ -497,6 +502,43 @@ class AtendimentoUpdateView(LoginRequiredMixin, CustomPermissionRequiredMixin, F
         else:
             # Se o formulário for inválido, retorne a resposta adequada aqui, como renderizar o template novamente com os erros.
             return self.form_invalid(form)
+
+
+class AtendimentoAnexoView(
+        LoginRequiredMixin, CustomPermissionRequiredMixin,
+        FilterObjectsByEstabelecimentoMixin, View):
+    """Serve o anexo do atendimento diretamente pelo storage.
+
+    Evita depender da URL assinada do bucket (que pode falhar por permissão/
+    credenciais) e funciona tanto em disco local quanto no GCS.
+    """
+
+    permission_required = 'atendimentos.view_atendimento'
+
+    CAMPOS = {1: 'anexo_um', 2: 'anexo_dois', 3: 'anexo_tres'}
+
+    def get(self, request, pk, numero):
+        nome_campo = self.CAMPOS.get(numero)
+        if not nome_campo:
+            raise Http404('Anexo inexistente.')
+        atendimento = get_object_or_404(
+            Atendimento, pk=pk,
+            estabelecimento_id=request.session.get('estabelecimento_id'))
+        campo = getattr(atendimento, nome_campo, None)
+        if not campo or not campo.name:
+            raise Http404('Anexo inexistente.')
+        try:
+            from dominios.utils import abrir_anexo_seguro
+            arquivo = abrir_anexo_seguro(campo)
+            if not arquivo:
+                raise Http404('Anexo indisponível no armazenamento.')
+            return FileResponse(
+                arquivo, as_attachment=False,
+                filename=campo.name.rsplit('/', 1)[-1])
+        except Http404:
+            raise
+        except Exception:
+            raise Http404('Anexo indisponível no armazenamento.')
 
 
 class AtendimentoDeleteView(LoginRequiredMixin, FilterObjectsByEstabelecimentoMixin, CustomPermissionRequiredMixin, DeleteView):

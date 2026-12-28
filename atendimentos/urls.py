@@ -1,6 +1,7 @@
 from django import urls
 from . views import (AtendimentoDeleteView, AtendimentoListView, AtendimentoCreateView,
-                     AtendimentoDetailView, AtendimentoUpdateView)
+                     AtendimentoDetailView, AtendimentoUpdateView,
+                     AtendimentoAnexoView)
 from . views import PessoaCreateView
 
 from django.urls import path, include
@@ -23,6 +24,8 @@ urlpatterns = [
          name="atendimento_cadastrar"),
     path('atendimento_detalhe/<int:pk>/',
          AtendimentoDetailView.as_view(), name="atendimento_detalhe"),
+    path('atendimento_anexo/<int:pk>/<int:numero>/',
+         AtendimentoAnexoView.as_view(), name="atendimento_anexo"),
     path('atendimento_editar/<int:pk>/',
          AtendimentoUpdateView.as_view(), name="atendimento_editar"),
     path('atendimento_excluir/<int:pk>/',

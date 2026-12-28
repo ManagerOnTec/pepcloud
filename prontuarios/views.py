@@ -1093,6 +1093,7 @@ class EvolucaoUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissio
         kwargs = super().get_form_kwargs()
         if self.request.method == 'POST':
             kwargs['data'] = self.request.POST
+            kwargs['files'] = self.request.FILES
         return kwargs
 
     def form_valid(self, form):

@@ -129,9 +129,12 @@ def _salvar_relatorios_pdf(nome_modelo, obj, adeps_do_lote, atendimento_id,
 
 
 def salvar_pdf_prontuario(user, obj, assinar=False, adeps=None):
-    perfil_usuario = Perfil.objects.get(user=user)
-    certificado_field = perfil_usuario.certificado_digital
-    contrasena = perfil_usuario.senha_certificado
+    perfil_usuario = Perfil.objects.filter(user=user).first()
+    certificado_field = getattr(
+        perfil_usuario, 'certificado_digital', None) if perfil_usuario else None
+    contrasena = (
+        getattr(perfil_usuario, 'senha_certificado', None)
+        if perfil_usuario else None)
     nome_modelo = obj.__class__.__name__.lower()
     posicao = 62
     certificado = None
