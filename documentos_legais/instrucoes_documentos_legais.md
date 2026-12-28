@@ -9,6 +9,7 @@
 - Preservar o atendimento e o contexto do paciente em todas as telas.
 - Não apresentar exclusão como edição: conteúdo, PDF, assinatura e fotos do documento não podem ser alterados pela tela de detalhe.
 - Ajustes visuais não alteram filtros, downloads, confirmação ou destino das ações.
+- Os anexos de documentos legais são armazenados diretamente pela pasta raiz (`documentos_legais/`), sem subpastas por atendimento, código, mês ou ano.
 
 ## Menu e telas
 - Listagem, cadastro, prévia de modelo, PDF e exclusão de documento legal.

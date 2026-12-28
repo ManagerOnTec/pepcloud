@@ -17,7 +17,7 @@ class Oficios(models.Model):
 
     oficio = models.TextField(validators=[validate_evolucao_like_text])
 
-    anexo = models.FileField(upload_to='anexos/oficios/%Y/%m/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
+    anexo = models.FileField(upload_to='anexos/oficios/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
                              validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png']), validate_anexo_file])
 
     # FK OPCIONAL para AcordoFaturamento: diferencie ofícios criados por

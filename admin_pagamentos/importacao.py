@@ -838,7 +838,11 @@ def _pendencia(request, token):
     pendencia = pendencias.get(token)
     if pendencia is None:
         return None
-    if not default_storage.exists(pendencia['storage_name']):
+    try:
+        existe = default_storage.exists(pendencia['storage_name'])
+    except Exception:
+        existe = False
+    if not existe:
         pendencias.pop(token, None)
         request.session[SESSION_KEY] = pendencias
         return None
@@ -846,7 +850,10 @@ def _pendencia(request, token):
 
 
 def _remover_pendencia(request, token, pendencia):
-    default_storage.delete(pendencia['storage_name'])
+    try:
+        default_storage.delete(pendencia['storage_name'])
+    except Exception:
+        pass
     pendencias = request.session.get(SESSION_KEY, {})
     pendencias.pop(token, None)
     request.session[SESSION_KEY] = pendencias
@@ -947,9 +954,28 @@ def importar_pagamentos_view(request, model_admin):
                     'excel': 'xlsx',
                     'xml': 'xml',
                 }.get(tipo, 'pdf')
-                storage_name = default_storage.save(
-                    f'{TEMP_PREFIX}{token}.{extensao}',
-                    ContentFile(conteudo))
+                try:
+                    storage_name = default_storage.save(
+                        f'{TEMP_PREFIX}{token}.{extensao}',
+                        ContentFile(conteudo))
+                except Exception:
+                    form.add_error(
+                        'arquivo',
+                        'Não foi possível guardar o arquivo da importação '
+                        'para revisão. O armazenamento está indisponível; '
+                        'tente novamente em instantes.')
+                    contexto_atual = _contexto_breadcrumb(
+                        request, model_admin, 'Importar Pagamentos')
+                    contexto_atual.update({
+                        'title': 'Importar Pagamentos',
+                        'form': form,
+                        'cancel_url': reverse(
+                            'admin:admin_pagamentos_pagamento_changelist'),
+                    })
+                    return render(
+                        request,
+                        'admin_pagamentos/importar_pagamentos.html',
+                        contexto_atual)
                 pendencias = request.session.get(SESSION_KEY, {})
                 pendencias[token] = {
                     'storage_name': storage_name,
@@ -979,8 +1005,16 @@ def importar_pagamentos_view(request, model_admin):
             request, 'A importação expirou ou não foi encontrada. Selecione '
             'o arquivo novamente.')
         return redirect('admin:admin_pagamentos_pagamento_changelist')
-    with default_storage.open(pendencia['storage_name'], 'rb') as arquivo:
-        conteudo = arquivo.read()
+    try:
+        with default_storage.open(pendencia['storage_name'], 'rb') as arquivo:
+            conteudo = arquivo.read()
+    except Exception:
+        _remover_pendencia(request, token, pendencia)
+        messages.error(
+            request, 'Não foi possível ler o arquivo da importação: o '
+            'arquivo temporário não está disponível no armazenamento. '
+            'Envie o arquivo novamente.')
+        return redirect('admin:admin_pagamentos_pagamento_changelist')
 
     if pendencia['tipo'] == 'excel':
         por_aba = _ler_planilha(conteudo)
@@ -1181,9 +1215,15 @@ def importar_pagamentos_view(request, model_admin):
                             campo_anexo = (
                                 'anexo_boleto' if pendencia['tipo'] == 'boleto'
                                 else 'anexo_nota_fiscal')
-                            with default_storage.open(
-                                    pendencia['storage_name'], 'rb') as origem:
-                                conteudo_anexo = origem.read()
+                            try:
+                                with default_storage.open(
+                                        pendencia['storage_name'], 'rb') as origem:
+                                    conteudo_anexo = origem.read()
+                            except Exception:
+                                raise ValidationError(
+                                    'O arquivo de anexo do pagamento não '
+                                    'está disponível no armazenamento. '
+                                    'Envie a planilha/arquivo novamente.')
                             campo_arquivo = getattr(pagamento, campo_anexo)
                             try:
                                 campo_arquivo.save(
@@ -1197,7 +1237,10 @@ def importar_pagamentos_view(request, model_admin):
                         importados.append(pagamento.pk)
             except (ValidationError, IntegrityError, OSError, ValueError) as erro:
                 for nome_arquivo in arquivos_criados:
-                    default_storage.delete(nome_arquivo)
+                    try:
+                        default_storage.delete(nome_arquivo)
+                    except Exception:
+                        pass
                 logger.exception('Falha ao importar pagamentos')
                 detalhe = (
                     erro.messages[0]

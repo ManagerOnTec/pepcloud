@@ -17,7 +17,7 @@ class Atas(models.Model):
         max_length=500, verbose_name="Participantes")
     assunto = models.CharField(max_length=255, verbose_name="Assunto")
 
-    anexo = models.FileField(upload_to='anexos/atas/%Y/%m/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
+    anexo = models.FileField(upload_to='anexos/atas/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
                              validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png']), validate_anexo_file])
 
     tipo_ata = models.CharField(

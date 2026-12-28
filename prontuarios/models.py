@@ -122,7 +122,7 @@ class Evolucao(models.Model, RelatorioMixin):
     status = models.CharField(
         max_length=1, choices=status_choices, default='A')
     anexo_evolucao = models.FileField(
-        upload_to='anexos/evolucao/%Y/%m/', verbose_name='Imagem', blank=True, null=True,
+        upload_to='anexos/evolucao/', verbose_name='Imagem', blank=True, null=True,
         help_text='Adicione arquivos dos formatos JPG, JPEG, PNG.',
         validators=[FileExtensionValidator(['jpg', 'jpeg', 'png']), validate_anexo_file])
     assinar = models.BooleanField(default=True)
@@ -150,7 +150,7 @@ class Exame(models.Model, RelatorioMixin):
         },
     )
     anexo_exame = models.FileField(
-        upload_to='anexos/exames/%Y/%m/', blank=True, null=True,
+        upload_to='anexos/exames/', blank=True, null=True,
         validators=[FileExtensionValidator(['pdf', 'png', 'jpg', 'jpeg']), validate_anexo_file],
         verbose_name='Laudo / Anexo')
     estabelecimento = models.ForeignKey(Estabelecimento, on_delete=models.PROTECT)
@@ -196,13 +196,13 @@ class ResultadoExame(models.Model):
     data_resultado = models.DateField(verbose_name='Data do Resultado')
     anotacoes = models.TextField(blank=True, verbose_name='Anotações')
     anexo_1 = models.FileField(
-        upload_to='anexos/exames/%Y/%m/', blank=True, null=True,
+        upload_to='anexos/exames/', blank=True, null=True,
         validators=[FileExtensionValidator(['pdf', 'png', 'jpg', 'jpeg']), validate_anexo_file], verbose_name='Anexo 1')
     anexo_2 = models.FileField(
-        upload_to='anexos/exames/%Y/%m/', blank=True, null=True,
+        upload_to='anexos/exames/', blank=True, null=True,
         validators=[FileExtensionValidator(['pdf', 'png', 'jpg', 'jpeg']), validate_anexo_file], verbose_name='Anexo 2')
     anexo_3 = models.FileField(
-        upload_to='anexos/exames/%Y/%m/', blank=True, null=True,
+        upload_to='anexos/exames/', blank=True, null=True,
         validators=[FileExtensionValidator(['pdf', 'png', 'jpg', 'jpeg']), validate_anexo_file], verbose_name='Anexo 3')
     dt_registro = models.DateTimeField(default=timezone.now, verbose_name='Dt. Registro')
     us_registro = models.ForeignKey(User, on_delete=models.PROTECT, null=True, related_name='resultado_exame_criado_por')

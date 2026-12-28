@@ -195,9 +195,14 @@ def _scaled_reportlab_image(file_field, max_width_mm=80, max_height_mm=55):
     # Envelopar em ImageReader aqui levanta TypeError no Cloud Run:
     # "expected str, bytes or os.PathLike object, not ImageReader"
     # (os.path.splitext não aceita ImageReader como filename).
-    with file_field.open('rb') as arquivo_imagem:
-        dados_imagem = arquivo_imagem.read()
-    image = Image(BytesIO(dados_imagem))
+    try:
+        with file_field.open('rb') as arquivo_imagem:
+            dados_imagem = arquivo_imagem.read()
+        image = Image(BytesIO(dados_imagem))
+    except Exception:
+        # Anexo/imagem ausente ou storage indisponível não pode derrubar a
+        # geração do PDF; a célula simplesmente fica sem imagem.
+        return Spacer(1, 1)
     max_width = max_width_mm * mm
     max_height = max_height_mm * mm
     ratio = min(max_width / image.drawWidth, max_height / image.drawHeight)
@@ -270,10 +275,14 @@ def gerar_pdf_documento_legal(documento, reservar_assinatura_digital=False):
         # um stream BytesIO; ImageReader não pode ser passado como filename
         # (os.path.splitext levanta TypeError com ele).
         if gerenciador_relatorio.logo_header:
-            with gerenciador_relatorio.logo_header.open('rb') as arquivo_logo:
-                logo_bytes = arquivo_logo.read()
-            if logo_bytes:
-                logo_path = BytesIO(logo_bytes)
+            try:
+                with gerenciador_relatorio.logo_header.open('rb') as arquivo_logo:
+                    logo_bytes = arquivo_logo.read()
+                if logo_bytes:
+                    logo_path = BytesIO(logo_bytes)
+            except Exception:
+                # Logo ausente/indisponível no storage não impede o PDF.
+                logo_path = None
         header_data = str(gerenciador_relatorio.dados_header) if gerenciador_relatorio.dados_header else None
         right_data = str(gerenciador_relatorio.dados_right_header) if gerenciador_relatorio.dados_right_header else None
         footer_data = str(gerenciador_relatorio.dados_footer) if gerenciador_relatorio.dados_footer else None
@@ -461,15 +470,21 @@ def atualizar_pdf_documento(documento, user=None, assinar_funcionario=False):
     assinatura_funcionario_aplicada = False
 
     if reservar_assinatura_digital:
-        with certificado_field.open('rb') as certificado_file:
-            certificado_bytes = certificado_file.read()
+        try:
+            with certificado_field.open('rb') as certificado_file:
+                certificado_bytes = certificado_file.read()
+        except Exception:
+            certificado_bytes = None
 
-        datau, datas, assinado = assinar_pdf(
-            senha_certificado,
-            certificado_bytes,
-            BytesIO(pdf_bytes),
-            62,
-        )
+        if certificado_bytes:
+            datau, datas, assinado = assinar_pdf(
+                senha_certificado,
+                certificado_bytes,
+                BytesIO(pdf_bytes),
+                62,
+            )
+        else:
+            datau, datas, assinado = b'', b'', False
 
         pdf_completo = BytesIO()
         pdf_completo.write(datau)

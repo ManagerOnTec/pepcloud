@@ -126,13 +126,17 @@
               <div class="col-md-12 mt-2">
                 {% if object.anexo_evolucao %}
                 <div class="mt-2 text-center">
+                  {% if anexo_evolucao_disponivel and anexo_evolucao_url %}
                   <!-- Imagem reduzida proporcionalmente, similar à evolução em PDF -->
                   <img
-                    src="{{ object.anexo_evolucao.url }}"
+                    src="{{ anexo_evolucao_url }}"
                     alt="Imagem de Evolução"
                     class="img-fluid img-thumbnail shadow-sm"
                     style="max-width: 55%; max-height: 480px; width: auto; height: auto; object-fit: contain;"
                   />
+                  {% else %}
+                  <span class="text-muted small">Imagem da evolução indisponível no armazenamento.</span>
+                  {% endif %}
                 </div>
                 {% endif %}
               </div>

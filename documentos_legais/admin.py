@@ -109,9 +109,14 @@ class DocumentoLegalInternacaoAdmin(
 
     def pdf_link(self, obj):
         if obj.pdf_gerado and obj.pdf_gerado.name:
-            return format_html(
-                '<a href="{}" target="_blank">📄 {}</a>',
-                obj.pdf_gerado.url, obj.pdf_gerado.name.rsplit('/', 1)[-1])
+            try:
+                return format_html(
+                    '<a href="{}" target="_blank">📄 {}</a>',
+                    obj.pdf_gerado.url, obj.pdf_gerado.name.rsplit('/', 1)[-1])
+            except Exception:
+                return format_html(
+                    '<span title="PDF indisponível no armazenamento">📄 {}</span>',
+                    obj.pdf_gerado.name.rsplit('/', 1)[-1])
         return format_html('<span style="color:#dc3545">Sem PDF</span>')
     pdf_link.short_description = 'PDF'
 

@@ -21,7 +21,7 @@ from django_filters import rest_framework as filters
 from admin_cadastros.forms import PessoaDetailForm
 from atendimentos.models import Atendimento
 from dominios.choices import status_choices
-from dominios.utils import CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, avisar_filtros_aplicados, calcular_idade
+from dominios.utils import CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, avisar_filtros_aplicados, calcular_idade, anexo_da_storage_disponivel
 from .forms import DocumentoLegalInternacaoForm
 from .models import DocumentoLegalInternacao, ModeloDocumentoLegal, TipoDocumentoLegal
 from .services import render_documento_html, atualizar_pdf_documento
@@ -34,11 +34,16 @@ def _listar_pdfs_para_download(pdf_paths):
         if not pdf_path:
             continue
 
-        if not default_storage.exists(pdf_path) or default_storage.size(pdf_path) <= 0:
+        try:
+            if not default_storage.exists(pdf_path):
+                continue
+            if default_storage.size(pdf_path) <= 0:
+                continue
+            with default_storage.open(pdf_path, 'rb') as arquivo_pdf:
+                pdf_bytes = arquivo_pdf.read()
+        except Exception:
+            # Arquivo ausente/Storage indisponível não pode derrubar download.
             continue
-
-        with default_storage.open(pdf_path, 'rb') as arquivo_pdf:
-            pdf_bytes = arquivo_pdf.read()
 
         if not pdf_bytes.startswith(b'%PDF'):
             continue
@@ -116,6 +121,11 @@ class AtendimentoDocumentoLegalMixin(LoginRequiredMixin, CustomPermissionRequire
         'documentos_legais_modelodocumentolegal',
         'documentos_legais_documentolegalinternacao',
     }
+
+    def _anexo_nome_disponivel(self, arquivo):
+        if not arquivo or not getattr(arquivo, 'name', None):
+            return False
+        return anexo_da_storage_disponivel(arquivo)
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -334,9 +344,12 @@ class DocumentoLegalPdfView(LoginRequiredMixin, CustomPermissionRequiredMixin, V
             pk=kwargs['pk'],
             estabelecimento_id=request.session.get('estabelecimento_id'),
         )
-        if not documento.pdf_gerado:
+        if not documento.pdf_gerado or not self._anexo_nome_disponivel(documento.pdf_gerado):
             raise Http404('PDF não encontrado para este documento.')
-        return FileResponse(documento.pdf_gerado.open('rb'), content_type='application/pdf')
+        try:
+            return FileResponse(documento.pdf_gerado.open('rb'), content_type='application/pdf')
+        except Exception:
+            raise Http404('PDF indisponível no armazenamento. Solicite a regeneração do documento.')
 
 
 class DocumentoLegalTemplatePreviewView(LoginRequiredMixin, CustomPermissionRequiredMixin, View):

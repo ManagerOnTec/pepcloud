@@ -403,13 +403,19 @@ class AtendimentoDetailView(LoginRequiredMixin, CustomPermissionRequiredMixin, F
         context['proximo_objeto'] = proximo_objeto
         context['objeto_anterior'] = objeto_anterior
         # fim navegacao detalhe
-        # Verificar se os arquivos existem
-        context['anexo_um_exists'] = default_storage.exists(
-            str(self.object.anexo_um))
-        context['anexo_dois_exists'] = default_storage.exists(
-            str(self.object.anexo_dois))
-        context['anexo_tres_exists'] = default_storage.exists(
-            str(self.object.anexo_tres))
+        # Verificar se os arquivos existem no storage sem derrubar a tela
+        # quando um anexo está ausente ou o storage está indisponível.
+        def _anexo_existe(campo):
+            if not campo:
+                return False
+            try:
+                return default_storage.exists(str(campo))
+            except Exception:
+                return False
+
+        context['anexo_um_exists'] = _anexo_existe(self.object.anexo_um)
+        context['anexo_dois_exists'] = _anexo_existe(self.object.anexo_dois)
+        context['anexo_tres_exists'] = _anexo_existe(self.object.anexo_tres)
 
         context['diagnostico_encaminhamento'] = self.object.diagnostico_encaminhamento.all()
 

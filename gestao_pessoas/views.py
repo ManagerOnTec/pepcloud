@@ -281,6 +281,13 @@ class FuncionarioListView(
             funcionario.cursos_lista = funcionario.cursos_funcionario \
                 .select_related('curso')
             funcionario.ferias_lista = funcionario.ferias.all()
+            ficha = funcionario.ficha_registro
+            if ficha and ficha.anexo:
+                from dominios.utils import anexo_da_storage_disponivel
+                funcionario.ficha_anexo_disponivel = (
+                    anexo_da_storage_disponivel(ficha.anexo))
+            else:
+                funcionario.ficha_anexo_disponivel = False
         # KPIs sobre o queryset NÃO paginado (o paginado é uma slice).
         context['kpis'] = _kpis_funcionarios(
             self.request, self.get_queryset())
@@ -457,6 +464,11 @@ class FuncionarioDetailView(
         context = super().get_context_data(**kwargs)
         context.update(_contexto_base(
             self.request, 'Gestão de Pessoas', 'Detalhe do Funcionário'))
+        from dominios.utils import anexo_da_storage_disponivel, url_anexo_seguro
+        for documento in self.object.documentos.all():
+            documento.anexo_disponivel = anexo_da_storage_disponivel(
+                documento.anexo)
+            documento.anexo_url_seguro = url_anexo_seguro(documento.anexo)
         context['objeto'] = self.object
         context['historico'] = self.object.historico.select_related('usuario')
         # Form em modo LEITURA (padrão do detalhe da Agenda).

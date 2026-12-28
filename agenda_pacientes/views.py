@@ -674,10 +674,15 @@ class AgendaPacienteRelatorioView(
             status='A',
         ).first()
         gerenciador = gerenciador_personalizado or gerenciador_geral
-        logo_path = (
-            gerenciador.logo_header.path
-            if gerenciador and gerenciador.logo_header else None
-        )
+        logo_path = None
+        if gerenciador and gerenciador.logo_header:
+            try:
+                with gerenciador.logo_header.open('rb') as arquivo_logo:
+                    logo_bytes = arquivo_logo.read()
+                if logo_bytes:
+                    logo_path = BytesIO(logo_bytes)
+            except Exception:
+                logo_path = None
         footer_data = gerenciador.dados_footer if gerenciador else None
         doc = SimpleDocTemplate(
             buffer,

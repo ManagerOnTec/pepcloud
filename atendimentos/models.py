@@ -86,13 +86,13 @@ class Atendimento(models.Model):
     autos_cobranca = models.CharField(default='', null=True,
                                       blank=True, max_length=40, verbose_name='Autos Cobrança')
 
-    anexo_um = models.FileField(upload_to='anexos/atendimento/%Y/%m/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
+    anexo_um = models.FileField(upload_to='anexos/atendimento/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
                                 validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png']), validate_anexo_file])
 
-    anexo_dois = models.FileField(upload_to='anexos/atendimento/%Y/%m/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
+    anexo_dois = models.FileField(upload_to='anexos/atendimento/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
                                   validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png']), validate_anexo_file])
 
-    anexo_tres = models.FileField(upload_to='anexos/atendimento/%Y/%m/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
+    anexo_tres = models.FileField(upload_to='anexos/atendimento/', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
                                   validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png']), validate_anexo_file])
 
     dt_registro = models.DateTimeField(

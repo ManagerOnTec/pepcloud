@@ -281,6 +281,8 @@ class DocumentoLegalInternacaoForm(forms.ModelForm):
     def _save_camera_capture(self, instance, data_url, field_name='selfie', prefix='foto_validacao'):
         image_bytes = self._decode_signature(data_url)
         field = getattr(instance, field_name)
+        # O arquivo é gravado no storage configurado (inclusive GCS), evitando
+        # depender do caminho local da imagem no Cloud Run.
         field.save(
             f'{prefix}_{uuid.uuid4().hex}.png',
             ContentFile(image_bytes),
@@ -297,11 +299,7 @@ class DocumentoLegalInternacaoForm(forms.ModelForm):
         instance.tipo_documento = self.cleaned_data['tipo_documento']
         instance.modelo_documento = self.cleaned_data['modelo_documento']
 
-        # GERA O CÓDIGO ANTES DE GRAVAR QUALQUER ARQUIVO: o upload_to dos campos
-        # de imagem (assinatura, selfie, foto do documento) monta o caminho com
-        # `codigo_documento`. Se o arquivo for gravado antes do `save()` do modelo,
-        # o código ainda está vazio e o arquivo vai para a pasta "pendente"
-        # (caminho inconsistente com o PDF, que é gerado depois, já com código).
+        # Gera o código antes de salvar arquivos no storage.
         if not instance.codigo_documento:
             instance.codigo_documento = uuid.uuid4().hex[:16].upper()
 

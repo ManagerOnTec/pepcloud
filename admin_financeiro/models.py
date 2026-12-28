@@ -576,7 +576,7 @@ class ExtratoImportado(models.Model):
         CompetenciaBancaria, on_delete=models.PROTECT,
         related_name='extratos', verbose_name='Competência Bancária')
     arquivo = models.FileField(
-        upload_to='extratos/%Y/%m/', verbose_name='Arquivo do extrato')
+        upload_to='extratos/', verbose_name='Arquivo do extrato')
     tipo = models.CharField(max_length=3, choices=ARQUIVO_CHOICES)
     dt_inicio = models.DateField(null=True, blank=True,
                                  verbose_name='Início do período')

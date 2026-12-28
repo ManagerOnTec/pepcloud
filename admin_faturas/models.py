@@ -338,7 +338,7 @@ class Fatura(PreFatura):
     periodo_tratamento = models.CharField(
         max_length=255, verbose_name='Período', help_text='Período de Tratamento', blank=True, null=True)
     faturado = models.BooleanField(default=False, verbose_name='Faturado')
-    anexo_nf = models.FileField(upload_to='anexos/nf/%Y/%m/', verbose_name='Anexo NF', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
+    anexo_nf = models.FileField(upload_to='anexos/nf/', verbose_name='Anexo NF', blank=True, null=True, help_text='Adicione arquivos dos formatos PDF, JPG, JPEG, PNG.',
                                       validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png']), validate_anexo_file])
 
 

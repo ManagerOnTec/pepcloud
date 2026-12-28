@@ -135,10 +135,15 @@ def salvar_pdf_prontuario(user, obj, assinar=False, adeps=None):
     nome_modelo = obj.__class__.__name__.lower()
     posicao = 62
     certificado = None
-    # leitura segura do certificado independentemente do storage
+    # leitura segura do certificado independentemente do storage: um
+    # certificado ausente/indisponível não pode derrubar o fluxo com 500/503;
+    # o PDF segue sem assinatura digital.
     if certificado_field and contrasena:
-        with certificado_field.open('rb') as f:  # Parte nova para GCP.
-            certificado = f.read()
+        try:
+            with certificado_field.open('rb') as f:  # Parte nova para GCP.
+                certificado = f.read()
+        except Exception:
+            certificado = None
 
     # Adeps do lote que será impresso junto da prescrição. Quando existem, o
     # PDF do lote de ADEPs é gravado em cada Adep (tipo='adep'), mas o PDF

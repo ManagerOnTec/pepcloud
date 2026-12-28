@@ -675,15 +675,20 @@ class ExameAnexoView(LoginRequiredMixin, CustomPermissionRequiredMixin, FilterOb
             arquivo = getattr(resultado, f'anexo_{numero}') if resultado else None
         else:
             raise Http404('Anexo inexistente.')
+        from dominios.utils import abrir_anexo_seguro
         if not arquivo:
             raise Http404('Anexo inexistente.')
         try:
-            arquivo.open('rb')
-        except (OSError, ValueError):
-            raise Http404('Arquivo indisponível.')
-        return FileResponse(
-            arquivo, as_attachment=False,
-            filename=arquivo.name.rsplit('/', 1)[-1])
+            aberto = abrir_anexo_seguro(arquivo)
+            if not aberto:
+                raise Http404('Arquivo indisponível.')
+            return FileResponse(
+                aberto, as_attachment=False,
+                filename=arquivo.name.rsplit('/', 1)[-1])
+        except Http404:
+            raise
+        except Exception:
+            raise Http404('Arquivo indisponível no armazenamento.')
 
     def handle_no_permission(self):
         if self.request.user.is_authenticated:

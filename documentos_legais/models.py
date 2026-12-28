@@ -13,10 +13,9 @@ from dominios.text_validators import validate_evolucao_like_text
 
 
 def _build_upload_path(instance, prefix, filename):
+    # A pasta raiz basta; não criar subpastas por atendimento, código, mês ou ano.
     ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else 'bin'
-    codigo = instance.codigo_documento or 'pendente'
-    atendimento_id = instance.atendimento_id or 'sem_atendimento'
-    return f'documentos_legais/{atendimento_id}/{codigo}/{prefix}.{ext}'
+    return f'documentos_legais/{prefix}.{ext}'
 
 
 def assinatura_upload_path(instance, filename):

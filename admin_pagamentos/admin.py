@@ -700,10 +700,16 @@ class PagamentoAdmin(
                 'anexo_boleto', 'Ver BOL', 'Anexar BOL')
         arquivo = getattr(obj, campo)
         if arquivo:
-            return format_html(
-                '<a href="{}" target="_blank" rel="noopener noreferrer">'
-                '{}</a>',
-                arquivo.url, texto_visualizar)
+            try:
+                url_arquivo = arquivo.url
+                return format_html(
+                    '<a href="{}" target="_blank" rel="noopener noreferrer">'
+                    '{}</a>',
+                    url_arquivo, texto_visualizar)
+            except Exception:
+                return format_html(
+                    '<span title="Arquivo indisponível no armazenamento">{}</span>',
+                    texto_visualizar)
         url = reverse(
             'admin:admin_pagamentos_pagamento_anexo',
             args=[obj.pk, tipo])

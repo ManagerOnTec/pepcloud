@@ -78,9 +78,12 @@ class DocumentoAdmin(AdminEstabelecimentoPadraoMixin, ExportToXLSMixin,
     def anexo_link(self, obj):
         from django.utils.html import format_html
         if obj.anexo:
-            return format_html(
-                '<a href="{}" target="_blank">📎 {}</a>',
-                obj.anexo.url, obj.anexo.name.rsplit('/', 1)[-1])
+            try:
+                return format_html(
+                    '<a href="{}" target="_blank">📎 {}</a>',
+                    obj.anexo.url, obj.anexo.name.rsplit('/', 1)[-1])
+            except Exception:
+                return '—'
         return '—'
     anexo_link.short_description = 'Anexo'
 

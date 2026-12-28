@@ -106,7 +106,7 @@ class Documento(models.Model):
         max_length=200, blank=True, null=True, verbose_name='Descrição',
         help_text='Nome/resumo do documento (opcional).')
     anexo = models.FileField(
-        upload_to='gestao_documentos/%Y/%m/', blank=True, null=True,
+        upload_to='gestao_documentos/', blank=True, null=True,
         verbose_name='Anexo',
         validators=[
             FileExtensionValidator(ANEXO_EXTENSOES), validate_anexo_file],

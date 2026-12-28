@@ -17,6 +17,7 @@ Cartão-Ponto, Exames Periódicos, Cursos (CursoFuncionario ← Curso) e Férias
   Recusa pessoa sem a classificação FUNCIONÁRIO e admissão futura.
 - **Documentos do funcionário** — tipo, anexo (PDF/JPG/JPEG/PNG/DOC/DOCX/
   XLS/XLSX ≤ 5 MB), data do documento; anexar não apaga os anteriores.
+  Os anexos são armazenados pela pasta raiz do módulo (`gestao_pessoas/documentos/`), sem subpastas por mês/ano.
 - **ASO** — tipos: admissional, periódico, retorno ao trabalho, mudança de
   riscos, demissional; agendamento → realização → validade → anexo.
   **Agendar cria um ASO NOVO — o histórico nunca é apagado.**

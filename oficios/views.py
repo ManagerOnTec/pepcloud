@@ -335,12 +335,19 @@ class OficiosUpdateView(LoginRequiredMixin, CustomPermissionRequiredMixin, Filte
                     object_id=self.object.pk).order_by('-pk').first()
                 acordo = self.object.acordo_faturamento
                 if rel_pdf and rel_pdf.relatorio:
-                    from django.core.files.base import ContentFile
-                    with rel_pdf.relatorio.open('rb') as arquivo:
-                        conteudo = arquivo.read()
-                    acordo.oficio_renovacao.save(
-                        f'oficio_renovacao_{acordo.pk}.pdf',
-                        ContentFile(conteudo), save=False)
+                    try:
+                        from django.core.files.base import ContentFile
+                        with rel_pdf.relatorio.open('rb') as arquivo:
+                            conteudo = arquivo.read()
+                        acordo.oficio_renovacao.save(
+                            f'oficio_renovacao_{acordo.pk}.pdf',
+                            ContentFile(conteudo), save=False)
+                    except Exception:
+                        messages.warning(
+                            self.request,
+                            'O PDF do ofício foi gerado, mas não pôde ser '
+                            'espelhado no acordo por indisponibilidade do '
+                            'armazenamento.')
                 acordo.oficio_renovacao_dt = timezone.now()
                 acordo.us_atualizacao = self.request.user
                 acordo.dt_atualizacao = timezone.now()

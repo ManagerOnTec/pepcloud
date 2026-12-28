@@ -17,7 +17,10 @@ from admin_pagamentos.models import (
     AcordoPagamento, BaixaPagamento, Pagamento, PrePagamento,
 )
 from dominios.admin_dashboard_mixins import AdminDashboardAndTopFilterMixin
-from dominios.utils import AnexoDisponivelListMixin, ExportToXLSWithAttachmentsMixin
+from dominios.utils import (
+    AnexoDisponivelListMixin, ExportToXLSWithAttachmentsMixin,
+    abrir_anexo_seguro, anexo_da_storage_disponivel, url_anexo_seguro,
+)
 
 
 class AnexoDisponivelListMixinTests(SimpleTestCase):
@@ -48,6 +51,28 @@ class AnexoDisponivelListMixinTests(SimpleTestCase):
             [False, True, False],
         )
         self.assertEqual(storage.exists.call_count, 2)
+
+    def test_helper_de_anexo_tolera_storage_indisponivel(self):
+        storage = Mock()
+        storage.exists.side_effect = RuntimeError('GCS indisponível')
+        anexo = SimpleNamespace(name='docs/x.pdf', storage=storage)
+
+        self.assertFalse(anexo_da_storage_disponivel(anexo))
+        self.assertIsNone(abrir_anexo_seguro(anexo))
+
+        self.assertFalse(anexo_da_storage_disponivel(None))
+        self.assertEqual(url_anexo_seguro(None), '')
+
+    def test_url_anexo_seguro_tolera_falha_de_url(self):
+        class AnexoRuim:
+            name = 'docs/x.pdf'
+            storage = Mock()
+
+            @property
+            def url(self):
+                raise RuntimeError('sem ASSINAR URL')
+
+        self.assertEqual(url_anexo_seguro(AnexoRuim()), '')
 
 
 class StorageStub:

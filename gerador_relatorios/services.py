@@ -157,6 +157,17 @@ def _valor_numerico(valor):
         return Decimal('0')
 
 
+def _imagem_bytes(arquivo):
+    """Lê uma imagem do storage (local/GCS) sem depender de .path;"""
+    if not arquivo or not getattr(arquivo, 'name', None):
+        return None
+    try:
+        with arquivo.open('rb') as arq:
+            return arq.read()
+    except Exception:
+        return None
+
+
 def _avaliar_formula(formula, linha):
     """Fórmula aritmética (+ - * /) avaliada por AST — nunca eval."""
     nomes = re.findall(r'[A-Za-z_][A-Za-z_0-9]*', formula or '')
@@ -293,9 +304,14 @@ def gerar_pdf(relatorio, response):
     historia = [Paragraph(titulo, estilo_titulo)]
 
     if relatorio.imagem and relatorio.imagem_posicao == 'B':
-        historia.append(
-            RLImage(relatorio.imagem.path, width=60 * mm, height=30 * mm))
-        historia.append(Spacer(1, 4 * mm))
+        try:
+            imagem_bytes = _imagem_bytes(relatorio.imagem)
+            if imagem_bytes:
+                historia.append(
+                    RLImage(imagem_bytes, width=60 * mm, height=30 * mm))
+                historia.append(Spacer(1, 4 * mm))
+        except Exception:
+            pass
 
     colunas, linhas, totais = gerar_dados(relatorio)
     if not colunas:
@@ -335,17 +351,22 @@ def gerar_pdf(relatorio, response):
         largura, altura = doc.pagesize
         if relatorio.logo:
             try:
-                canvas.drawImage(relatorio.logo.path, 15 * mm,
-                                 altura - 20 * mm, width=22 * mm,
-                                 height=12 * mm, preserveAspectRatio=True)
+                logo_bytes = _imagem_bytes(relatorio.logo)
+                if logo_bytes:
+                    canvas.drawImage(logo_bytes, 15 * mm,
+                                     altura - 20 * mm, width=22 * mm,
+                                     height=12 * mm,
+                                     preserveAspectRatio=True)
             except Exception:
                 pass
         if relatorio.imagem and relatorio.imagem_posicao == 'F':
             try:
-                canvas.drawImage(relatorio.imagem.path,
-                                 largura - 40 * mm, 8 * mm,
-                                 width=22 * mm, height=12 * mm,
-                                 preserveAspectRatio=True)
+                imagem_bytes = _imagem_bytes(relatorio.imagem)
+                if imagem_bytes:
+                    canvas.drawImage(imagem_bytes,
+                                     largura - 40 * mm, 8 * mm,
+                                     width=22 * mm, height=12 * mm,
+                                     preserveAspectRatio=True)
             except Exception:
                 pass
         canvas.setFont('Helvetica', 7)

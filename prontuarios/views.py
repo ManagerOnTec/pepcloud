@@ -118,11 +118,18 @@ def _listar_pdfs_para_download(pdf_paths):
     arquivos = []
 
     for pdf_path in pdf_paths:
-        if not default_storage.exists(pdf_path) or default_storage.size(pdf_path) <= 0:
+        if not pdf_path:
             continue
 
-        with default_storage.open(pdf_path, 'rb') as f:
-            pdf_bytes = f.read()
+        try:
+            if not default_storage.exists(pdf_path):
+                continue
+            if default_storage.size(pdf_path) <= 0:
+                continue
+            with default_storage.open(pdf_path, 'rb') as f:
+                pdf_bytes = f.read()
+        except Exception:
+            continue
 
         if not pdf_bytes.startswith(b'%PDF'):
             continue
@@ -188,26 +195,26 @@ def combine_pdfs_specific(request, object_id, tipo):
 def combine_pdfs(pdfs):
     pdf_writer = PdfWriter()
     for pdf_path in pdfs:
-        if default_storage.exists(pdf_path) and default_storage.size(pdf_path) > 0:
-            try:
-                with default_storage.open(pdf_path, 'rb') as f:
-                    pdf_bytes = f.read()
+        try:
+            if not default_storage.exists(pdf_path) or default_storage.size(pdf_path) <= 0:
+                print(f"Arquivo não encontrado ou vazio: {pdf_path}")
+                continue
+            with default_storage.open(pdf_path, 'rb') as f:
+                pdf_bytes = f.read()
 
-                if not pdf_bytes.startswith(b'%PDF'):
-                    print(f"Arquivo inválido (não inicia com %PDF): {pdf_path}")
-                    continue
+            if not pdf_bytes.startswith(b'%PDF'):
+                print(f"Arquivo inválido (não inicia com %PDF): {pdf_path}")
+                continue
 
-                pdf_reader = PdfReader(BytesIO(pdf_bytes))
-                for page in pdf_reader.pages:
-                    # Ao combinar PDFs assinados, remover widgets/anotações de
-                    # assinatura evita carregar SigDict quebrado no arquivo final.
-                    if '/Annots' in page:
-                        del page['/Annots']
-                    pdf_writer.add_page(page)
-            except Exception as e:
-                print(f"Erro ao ler o arquivo PDF {pdf_path}: {e}")
-        else:
-            print(f"Arquivo não encontrado ou vazio: {pdf_path}")
+            pdf_reader = PdfReader(BytesIO(pdf_bytes))
+            for page in pdf_reader.pages:
+                # Ao combinar PDFs assinados, remover widgets/anotações de
+                # assinatura evita carregar SigDict quebrado no arquivo final.
+                if '/Annots' in page:
+                    del page['/Annots']
+                pdf_writer.add_page(page)
+        except Exception as e:
+            print(f"Erro ao ler o arquivo PDF {pdf_path}: {e}")
 
     if '/AcroForm' in pdf_writer._root_object:
         del pdf_writer._root_object['/AcroForm']
@@ -835,6 +842,11 @@ class EvolucaoDetailView(LoginRequiredMixin, CustomPermissionRequiredMixin, Filt
         context = super().get_context_data(**kwargs)
 
         context['evolucao_form'] = EvolucaoDetailForm(instance=self.object)
+        from dominios.utils import anexo_da_storage_disponivel, url_anexo_seguro
+        context['anexo_evolucao_disponivel'] = anexo_da_storage_disponivel(
+            self.object.anexo_evolucao)
+        context['anexo_evolucao_url'] = url_anexo_seguro(
+            self.object.anexo_evolucao)
 
         # Recupere o objeto Pessoa associado ao Atendimento
         pessoa = self.object.atendimento.pessoa

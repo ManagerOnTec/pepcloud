@@ -10,6 +10,18 @@ from admin_relatorios.rel_header import genHeaderRel
 from documentos_legais.models import TipoDocumentoLegal, ModeloDocumentoLegal
 
 
+class StorageIndisponivelDocumentosLegaisTest(TestCase):
+    def test_scaled_image_tolera_arquivo_indisponivel(self):
+        from documentos_legais.services import _scaled_reportlab_image
+        class ArquivoRuim:
+            name = 'documentos_legais/foto.png'
+            def open(self, mode):
+                raise RuntimeError('storage indisponível')
+
+        flowable = _scaled_reportlab_image(ArquivoRuim())
+        self.assertIsNotNone(flowable)
+
+
 class GenHeaderRelTest(TestCase):
     def _logo_bytes(self):
         buffer = BytesIO()

@@ -47,10 +47,12 @@
                             <!-- Anexo (link de navegação entre telas) -->
                             <div class="col-md-6">
                                 <label class="form-label">Anexo</label>
-                                {% if documento.anexo %}
+                                {% if documento.anexo and documento.anexo_disponivel %}
                                 <a href="{{ documento.anexo.url }}" target="_blank" class="form-control" style="text-decoration:none;">
                                     <i class="fas fa-paperclip me-1"></i>{{ documento.anexo.name }}
                                 </a>
+                                {% elif documento.anexo %}
+                                <input class="form-control" value="Anexo indisponível no armazenamento" disabled>
                                 {% else %}
                                 <input class="form-control" value="Sem anexo" disabled>
                                 {% endif %}

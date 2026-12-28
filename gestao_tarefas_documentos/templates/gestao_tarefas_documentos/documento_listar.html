@@ -148,11 +148,11 @@
                 <td>{{ documento.tipo }}</td>
                 <td class="listing-cell-wrap">{{ documento.descricao_documento|default:"—" }}</td>
                 <td>
-                    {% if documento.anexo %}
+                    {% if documento.anexo and documento.anexo_disponivel %}
                     <a href="{{ documento.anexo.url }}" target="_blank" title="Abrir anexo">
                         <i class="fas fa-paperclip"></i> {{ documento.anexo.name|cut:"gestao_documentos/" }}
                     </a>
-                    {% else %}—{% endif %}
+                    {% elif documento.anexo %}—{% else %}—{% endif %}
                 </td>
                 <td>{{ documento.vigencia_inicial|date:"d/m/Y"|default:"—" }}</td>
                 <td>{{ documento.vigencia_final|date:"d/m/Y"|default:"—" }}</td>

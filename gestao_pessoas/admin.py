@@ -83,8 +83,11 @@ class DocumentoFuncionarioAdmin(AdminEstabelecimentoPadraoMixin,
 
     def anexo_link(self, obj):
         if obj.anexo:
-            return format_html('<a href="{}" target="_blank">📎</a>',
-                               obj.anexo.url)
+            try:
+                return format_html('<a href="{}" target="_blank">📎</a>',
+                                   obj.anexo.url)
+            except Exception:
+                return '—'
         return '—'
     anexo_link.short_description = 'Anexo'
 
@@ -102,8 +105,11 @@ class AsoAdmin(ExportToXLSMixin, AdminDashboardAndTopFilterMixin,
 
     def anexo_link(self, obj):
         if obj.anexo:
-            return format_html('<a href="{}" target="_blank">📎</a>',
-                               obj.anexo.url)
+            try:
+                return format_html('<a href="{}" target="_blank">📎</a>',
+                                   obj.anexo.url)
+            except Exception:
+                return '—'
         return '—'
     anexo_link.short_description = 'Anexo'
 
@@ -118,8 +124,11 @@ class FichaRegistroAdmin(ExportToXLSMixin, AdminDashboardAndTopFilterMixin,
 
     def anexo_link(self, obj):
         if obj.anexo:
-            return format_html('<a href="{}" target="_blank">📎</a>',
-                               obj.anexo.url)
+            try:
+                return format_html('<a href="{}" target="_blank">📎</a>',
+                                   obj.anexo.url)
+            except Exception:
+                return '—'
         return '—'
     anexo_link.short_description = 'Anexo'
 
@@ -145,8 +154,11 @@ class ExamePeriodicoAdmin(ExportToXLSMixin, AdminDashboardAndTopFilterMixin,
 
     def anexo_link(self, obj):
         if obj.anexo:
-            return format_html('<a href="{}" target="_blank">📎</a>',
-                               obj.anexo.url)
+            try:
+                return format_html('<a href="{}" target="_blank">📎</a>',
+                                   obj.anexo.url)
+            except Exception:
+                return '—'
         return '—'
     anexo_link.short_description = 'Anexo'
 
@@ -170,8 +182,11 @@ class CursoFuncionarioAdmin(ExportToXLSMixin, AdminDashboardAndTopFilterMixin,
 
     def anexo_link(self, obj):
         if obj.anexo_certificado:
-            return format_html('<a href="{}" target="_blank">🎓</a>',
-                               obj.anexo_certificado.url)
+            try:
+                return format_html('<a href="{}" target="_blank">🎓</a>',
+                                   obj.anexo_certificado.url)
+            except Exception:
+                return '—'
         return '—'
     anexo_link.short_description = 'Certificado'
 

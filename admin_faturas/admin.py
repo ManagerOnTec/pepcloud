@@ -984,12 +984,19 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
 
         # Já enviado: abre o PDF espelhado no próprio acordo
         if acordo.oficio_renovacao:
-            with acordo.oficio_renovacao.open('rb') as arquivo:
-                conteudo = arquivo.read()
-            resposta = HttpResponse(conteudo, content_type='application/pdf')
-            resposta['Content-Disposition'] = (
-                f'inline; filename="oficio_renovacao_{acordo.pk}.pdf"')
-            return resposta
+            try:
+                with acordo.oficio_renovacao.open('rb') as arquivo:
+                    conteudo = arquivo.read()
+                resposta = HttpResponse(conteudo, content_type='application/pdf')
+                resposta['Content-Disposition'] = (
+                    f'inline; filename="oficio_renovacao_{acordo.pk}.pdf"')
+                return resposta
+            except Exception:
+                messages.warning(
+                    request,
+                    'O PDF do ofício não está disponível no armazenamento. '
+                    'Gere novamente o ofício para continuar.')
+                return redirect(request.META.get('HTTP_REFERER') or '/')
 
         try:
             estabelecimento = _estabelecimento_do_request(request)
@@ -1032,11 +1039,18 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
                 tipo='oficios',
                 object_id=oficio.pk).order_by('-pk').first()
             if rel_pdf and rel_pdf.relatorio:
-                with rel_pdf.relatorio.open('rb') as arquivo:
-                    conteudo = arquivo.read()
-                acordo.oficio_renovacao.save(
-                    f'oficio_renovacao_{acordo.pk}.pdf',
-                    ContentFile(conteudo), save=False)
+                try:
+                    with rel_pdf.relatorio.open('rb') as arquivo:
+                        conteudo = arquivo.read()
+                    acordo.oficio_renovacao.save(
+                        f'oficio_renovacao_{acordo.pk}.pdf',
+                        ContentFile(conteudo), save=False)
+                except Exception:
+                    messages.warning(
+                        request,
+                        'O PDF do ofício foi gerado, mas não pôde ser '
+                        'espelhado no acordo por indisponibilidade do '
+                        'armazenamento.')
             acordo.oficio_renovacao_dt = timezone.now()
             acordo.us_atualizacao = request.user
             acordo.dt_atualizacao = timezone.now()
@@ -1110,7 +1124,7 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
             if storage_name:
                 try:
                     default_storage.delete(storage_name)
-                except OSError:
+                except Exception:
                     logger.exception(
                         'Falha ao remover planilha temporária da importação %s',
                         token)
@@ -1176,7 +1190,7 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
                             storage_name = default_storage.save(
                                 f'{ACORDOS_TEMP_PREFIX}{token}.{extensao}',
                                 ContentFile(conteudo))
-                        except OSError:
+                        except Exception:
                             logger.exception(
                                 'Falha ao armazenar planilha de acordos')
                             form.add_error(
@@ -1215,7 +1229,7 @@ class AcordoFaturamentoAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, Exclu
             with default_storage.open(pendencia['storage_name'], 'rb') as f:
                 conteudo = f.read()
             acordos, avisos = ler_planilha(conteudo)
-        except (BadZipFile, InvalidFileException, OSError, ValueError):
+        except Exception:
             logger.exception('Falha ao reler planilha temporária de acordos')
             remover_pendencia(token, pendencia)
             messages.error(
@@ -2349,10 +2363,14 @@ class FaturaAdmin(BotaoExcluirLinhaMixin, EdicaoComRegrasMixin, ExclusaoEmLoteCo
 
     def anexo_nf_link(self, obj):
         if obj.anexo_nf:
-            return format_html(
-                '<a href="{}" target="_blank" rel="noopener noreferrer">'
-                'Ver NF</a>',
-                obj.anexo_nf.url)
+            try:
+                return format_html(
+                    '<a href="{}" target="_blank" rel="noopener noreferrer">'
+                    'Ver NF</a>',
+                    obj.anexo_nf.url)
+            except Exception:
+                return format_html(
+                    '<span title="Arquivo indisponível no armazenamento">Ver NF</span>')
         url = reverse(
             'admin:admin_faturas_fatura_anexo_nf', args=[obj.pk])
         return format_html('<a href="{}">Anexar NF</a>', url)

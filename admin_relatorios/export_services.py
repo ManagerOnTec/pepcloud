@@ -463,10 +463,11 @@ def exportar_relatorios_xlsx(relatorios_queryset, user=None):
         # Nome do arquivo e tamanho
         nome_arquivo = rel.relatorio.name.rsplit('/', 1)[-1] if rel.relatorio else '-'
         tamanho_str = "-"
-        if rel.relatorio and default_storage.exists(rel.relatorio.name):
+        if rel.relatorio:
             try:
-                tam_bytes = default_storage.size(rel.relatorio.name)
-                tamanho_str = f"{round(tam_bytes / 1024, 1)} KB"
+                if default_storage.exists(rel.relatorio.name):
+                    tam_bytes = default_storage.size(rel.relatorio.name)
+                    tamanho_str = f"{round(tam_bytes / 1024, 1)} KB"
             except Exception:
                 pass
 

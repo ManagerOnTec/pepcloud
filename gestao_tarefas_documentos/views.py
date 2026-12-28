@@ -268,6 +268,10 @@ class DocumentoListView(
         context = super().get_context_data(**kwargs)
         context.update(_contexto_base(
             self.request, 'Tarefas e Documentos', 'Documentos'))
+        from dominios.utils import anexo_da_storage_disponivel
+        for documento in context.get('documentos', ()):
+            documento.anexo_disponivel = anexo_da_storage_disponivel(
+                documento.anexo)
         tipos = Tipo.objects.filter(status='A').order_by('descricao')
         context['filter_form'] = DocumentoFiltroForm(
             initial=self.filtros_sessao, tipos=tipos)
@@ -409,6 +413,9 @@ class DocumentoDetailView(
         context.update(_contexto_base(
             self.request, 'Tarefas e Documentos',
             'Detalhe do Documento'))
+        from dominios.utils import anexo_da_storage_disponivel
+        self.object.anexo_disponivel = anexo_da_storage_disponivel(
+            self.object.anexo)
         context['objeto'] = self.object
         context['historico'] = self.object.historico.select_related(
             'usuario')

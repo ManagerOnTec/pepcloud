@@ -236,42 +236,59 @@ class Funcionario(models.Model):
             f'<li class="list-group-item">{escape(linha)}</li>'
             for linha in linhas) + '</ul>'
 
+    @staticmethod
+    def _url_anexo(anexo):
+        """URL do anexo sem derrubar a listagem em storage remoto/sem ASSINAR URL."""
+        if not anexo:
+            return ''
+        try:
+            return anexo.url
+        except Exception:
+            return ''
+
     @property
     def documentos_html(self):
-        return self._html_lista(
-            f'{d.tipo_documento} — dt. '
-            f'{d.data_documento:%d/%m/%Y} — '
-            + (f'<a href="{d.anexo.url}" target="_blank">{d.descricao or "abrir"}</a>'
-               if d.anexo else 'sem anexo')
-            for d in self.documentos_lista)
+        def linha(d):
+            url = self._url_anexo(d.anexo)
+            if url:
+                return (f'{d.tipo_documento} — dt. {d.data_documento:%d/%m/%Y} — '
+                        f'<a href="{url}" target="_blank">'
+                        f'{d.descricao or "abrir"}</a>')
+            return (f'{d.tipo_documento} — dt. '
+                    f'{d.data_documento:%d/%m/%Y} — sem anexo')
+        return self._html_lista(linha(d) for d in self.documentos_lista)
 
     @property
     def aso_html(self):
-        return self._html_lista(
-            f'{a.get_tipo_exame_display()} — {a.get_status_display()}'
-            + (f' agend. {a.data_agendamento:%d/%m/%Y}'
-               if a.data_agendamento else '')
-            + (f' realiz. {a.data_realizacao:%d/%m/%Y}'
-               if a.data_realizacao else '')
-            + (f' válid. {a.data_validade:%d/%m/%Y}'
-               if a.data_validade else '')
-            + (f' — <a href="{a.anexo.url}" target="_blank">ver ASO</a>'
-               if a.anexo else '')
-            for a in self.aso_lista)
+        def linha(a):
+            url = self._url_anexo(a.anexo)
+            texto = (f'{a.get_tipo_exame_display()} — {a.get_status_display()}'
+                     + (f' agend. {a.data_agendamento:%d/%m/%Y}'
+                        if a.data_agendamento else '')
+                     + (f' realiz. {a.data_realizacao:%d/%m/%Y}'
+                        if a.data_realizacao else '')
+                     + (f' válid. {a.data_validade:%d/%m/%Y}'
+                        if a.data_validade else ''))
+            if url:
+                texto += f' — <a href="{url}" target="_blank">ver ASO</a>'
+            return texto
+        return self._html_lista(linha(a) for a in self.aso_lista)
 
     @property
     def periodico_html(self):
-        return self._html_lista(
-            f'{e.get_status_display()}'
-            + (f' agend. {e.data_agendamento:%d/%m/%Y}'
-               if e.data_agendamento else '')
-            + (f' realiz. {e.data_realizacao:%d/%m/%Y}'
-               if e.data_realizacao else '')
-            + (f' próximo {e.data_proximo_exame:%d/%m/%Y}'
-               if e.data_proximo_exame else '')
-            + (f' — <a href="{e.anexo.url}" target="_blank">ver resultado</a>'
-               if e.anexo else '')
-            for e in self.periodico_lista)
+        def linha(e):
+            url = self._url_anexo(e.anexo)
+            texto = (f'{e.get_status_display()}'
+                     + (f' agend. {e.data_agendamento:%d/%m/%Y}'
+                        if e.data_agendamento else '')
+                     + (f' realiz. {e.data_realizacao:%d/%m/%Y}'
+                        if e.data_realizacao else '')
+                     + (f' próximo {e.data_proximo_exame:%d/%m/%Y}'
+                        if e.data_proximo_exame else ''))
+            if url:
+                texto += f' — <a href="{url}" target="_blank">ver resultado</a>'
+            return texto
+        return self._html_lista(linha(e) for e in self.periodico_lista)
 
     @property
     def ferias_html(self):
@@ -334,7 +351,7 @@ class DocumentoFuncionario(models.Model):
     tipo_documento = models.CharField(
         max_length=100, verbose_name='Tipo de Documento')
     anexo = models.FileField(
-        upload_to='gestao_pessoas/documentos/%Y/%m/', verbose_name='Anexo',
+        upload_to='gestao_pessoas/documentos/', verbose_name='Anexo',
         validators=[FileExtensionValidator(ANEXO_EXTENSOES),
                     validate_anexo_file])
     data_documento = models.DateField(
@@ -383,7 +400,7 @@ class ASO(models.Model):
         blank=True, null=True, verbose_name='Dt. Validade',
         help_text='Quando aplicável ao tipo de exame.')
     anexo = models.FileField(
-        upload_to='gestao_pessoas/aso/%Y/%m/', blank=True, null=True,
+        upload_to='gestao_pessoas/aso/', blank=True, null=True,
         verbose_name='Anexo (ASO)',
         validators=[FileExtensionValidator(ANEXO_EXTENSOES),
                     validate_anexo_file])
@@ -433,7 +450,7 @@ class FichaRegistro(models.Model):
         Funcionario, on_delete=models.CASCADE, related_name='fichas_registro',
         verbose_name='Funcionário')
     anexo = models.FileField(
-        upload_to='gestao_pessoas/fichas/%Y/%m/', blank=True, null=True,
+        upload_to='gestao_pessoas/fichas/', blank=True, null=True,
         verbose_name='Anexo (Ficha)',
         validators=[FileExtensionValidator(ANEXO_EXTENSOES),
                     validate_anexo_file])
@@ -510,7 +527,7 @@ class ExamePeriodico(models.Model):
     data_proximo_exame = models.DateField(
         blank=True, null=True, verbose_name='Dt. do Próximo Exame')
     anexo = models.FileField(
-        upload_to='gestao_pessoas/periodicos/%Y/%m/', blank=True, null=True,
+        upload_to='gestao_pessoas/periodicos/', blank=True, null=True,
         verbose_name='Anexo (Resultado/ASO)',
         validators=[FileExtensionValidator(ANEXO_EXTENSOES),
                     validate_anexo_file])
@@ -600,7 +617,7 @@ class CursoFuncionario(models.Model):
     data_validade = models.DateField(
         blank=True, null=True, verbose_name='Dt. Validade')
     anexo_certificado = models.FileField(
-        upload_to='gestao_pessoas/certificados/%Y/%m/', blank=True, null=True,
+        upload_to='gestao_pessoas/certificados/', blank=True, null=True,
         verbose_name='Certificado',
         validators=[FileExtensionValidator(ANEXO_EXTENSOES),
                     validate_anexo_file])

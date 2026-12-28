@@ -177,8 +177,7 @@
                     </button>
                     {% endif %}
                     <span class="badge bg-secondary ms-1"
-                        title="{{ funcionario.documentos_lista|length }} documento(s)">{{
-                        funcionario.documentos_lista|length }}</span>
+                        title="{{ funcionario.documentos_lista|length }} documento(s)">{{ funcionario.documentos_lista|length }}</span>
                     {% if funcionario.documentos_lista %}
                     <button type="button" class="btn btn-outline-primary btn-sm ms-1" title="Ver documentos"
                         data-bs-toggle="modal" data-bs-target="#modal-ver-documentos"
@@ -218,12 +217,15 @@
                 <!-- Ficha de Registro -->
                 <td>
                     {% with ficha=funcionario.ficha_registro %}
-                    {% if ficha and ficha.anexo %}
+                    {% if ficha and ficha.anexo and funcionario.ficha_anexo_disponivel %}
                     <div class="small">Cadastrada ({{ ficha.data_registro|date:"d/m/Y" }})</div>
                     <a href="{{ ficha.anexo.url }}" target="_blank" class="btn btn-outline-primary btn-sm"
                         title="Visualizar ficha">
                         <i class="fas fa-eye"></i>
                     </a>
+                    {% elif ficha and ficha.anexo %}
+                    <div class="small">Cadastrada ({{ ficha.data_registro|date:"d/m/Y" }})</div>
+                    <span class="text-muted small">Anexo indisponível</span>
                     {% else %}
                     <span class="badge bg-warning text-dark">Pendente</span>
                     {% endif %}

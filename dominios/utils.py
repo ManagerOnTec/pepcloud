@@ -50,6 +50,54 @@ from datetime import date
 import xlwt
 from django.core.exceptions import ValidationError
 from django.utils.html import strip_tags
+import logging
+
+
+logger_anexos = logging.getLogger(__name__)
+
+
+def anexo_da_storage_disponivel(anexo):
+    """Confere se um FileField/FieldFile existe no storage sem propagar 500/503."""
+    if not anexo:
+        return False
+    nome = getattr(anexo, 'name', None)
+    storage = getattr(anexo, 'storage', None)
+    if not nome or not storage:
+        return False
+    try:
+        return bool(storage.exists(nome))
+    except Exception as exc:
+        logger_anexos.warning(
+            'Não foi possível verificar o anexo %r no storage: %s', nome, exc)
+        return False
+
+
+def abrir_anexo_seguro(anexo, mode='rb'):
+    """Abre um FileField/FieldFile sem permitir que indisponibilidade do storage
+    derrube a tela com 500/503."""
+    if not anexo or not getattr(anexo, 'name', None):
+        return None
+    if not anexo_da_storage_disponivel(anexo):
+        return None
+    try:
+        return anexo.open(mode)
+    except Exception as exc:
+        logger_anexos.warning(
+            'Não foi possível abrir o anexo %r: %s', anexo.name, exc)
+        return None
+
+
+def url_anexo_seguro(anexo):
+    """Retorna a URL de um anexo ou string vazia quando indisponível."""
+    if not anexo:
+        return ''
+    try:
+        return anexo.url or ''
+    except Exception as exc:
+        logger_anexos.warning(
+            'Não foi possível gerar URL do anexo %r: %s',
+            getattr(anexo, 'name', ''), exc)
+        return ''
 
 
 def montar_mailto_documento(assunto, conteudo, nome_documento):
@@ -642,9 +690,7 @@ class AnexoDisponivelListMixin:
         context = super().get_context_data(**kwargs)
         for objeto in context.get("object_list", ()):
             anexo = getattr(objeto, self.anexo_field, None)
-            objeto.anexo_disponivel = bool(
-                anexo and anexo.name and anexo.storage.exists(anexo.name)
-            )
+            objeto.anexo_disponivel = anexo_da_storage_disponivel(anexo)
         return context
 
 

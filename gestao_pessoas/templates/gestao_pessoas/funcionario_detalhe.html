@@ -94,7 +94,13 @@
             {% for documento in funcionario.documentos.all %}
             <li class="list-group-item d-flex justify-content-between">
                 <span>{{ documento.tipo_documento }} — {{ documento.data_documento|date:"d/m/Y" }}</span>
-                <a href="{{ documento.anexo.url }}" target="_blank">ver</a>
+                {% if documento.anexo_disponivel and documento.anexo_url_seguro %}
+                <a href="{{ documento.anexo_url_seguro }}" target="_blank">ver</a>
+                {% elif documento.anexo %}
+                <span class="text-muted small">Anexo indisponível</span>
+                {% else %}
+                <span class="text-muted small">Sem anexo</span>
+                {% endif %}
             </li>
             {% empty %}
             <li class="list-group-item text-muted">Nenhum documento.</li>
