@@ -549,6 +549,31 @@ class AgendaPacienteDetailView(
         pessoa = self.object.atendimento.pessoa
         context['pessoa_form'] = PessoaDetailForm(instance=pessoa)
         context['idade'] = calcular_idade(pessoa.dt_nascimento)
+
+        # Navegação anterior/próximo entre os agendamentos do recorte atual
+        # (mesmos filtros da listagem: estabelecimento + filtros de sessão).
+        listagem = AgendaPaciente.objects.filter(
+            estabelecimento_id=self.request.session.get('estabelecimento_id'),
+            status='A').order_by('data_hora', 'pk')
+        dados = _dados_filtros_lista(self.request)
+        listagem, _ = _aplicar_filtros(listagem, dados)
+        ids_a = list(listagem.values_list('id', flat=True))
+        try:
+            index = ids_a.index(self.object.id)
+        except ValueError:
+            index = None
+        if index is None:
+            proximo_id = None
+            objeto_anterior_id = None
+        else:
+            proximo_id = ids_a[index + 1] if index < len(ids_a) - 1 else None
+            objeto_anterior_id = ids_a[index - 1] if index > 0 else None
+        context['proximo_objeto'] = (
+            AgendaPaciente.objects.filter(id=proximo_id).first()
+            if proximo_id else None)
+        context['objeto_anterior'] = (
+            AgendaPaciente.objects.filter(id=objeto_anterior_id).first()
+            if objeto_anterior_id else None)
         return context
 
 

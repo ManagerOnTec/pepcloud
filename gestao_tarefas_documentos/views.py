@@ -416,6 +416,30 @@ class DocumentoDetailView(
         from dominios.utils import anexo_da_storage_disponivel
         self.object.anexo_disponivel = anexo_da_storage_disponivel(
             self.object.anexo)
+
+        # Navegação anterior/próximo entre os documentos do recorte atual
+        # (mesmos filtros da listagem: estabelecimento + filtros de sessão).
+        listagem = Documento.objects.filter(
+            status=self.request.GET.get('status') or 'A')
+        dados = _dados_filtros_documento(self.request)
+        listagem, _ = _aplicar_filtros_documento(listagem, dados)
+        ids_a = list(listagem.values_list('id', flat=True))
+        try:
+            index = ids_a.index(self.object.id)
+        except ValueError:
+            index = None
+        if index is None:
+            proximo_id = None
+            objeto_anterior_id = None
+        else:
+            proximo_id = ids_a[index + 1] if index < len(ids_a) - 1 else None
+            objeto_anterior_id = ids_a[index - 1] if index > 0 else None
+        context['proximo_objeto'] = (
+            Documento.objects.filter(id=proximo_id).first()
+            if proximo_id else None)
+        context['objeto_anterior'] = (
+            Documento.objects.filter(id=objeto_anterior_id).first()
+            if objeto_anterior_id else None)
         context['objeto'] = self.object
         context['historico'] = self.object.historico.select_related(
             'usuario')
