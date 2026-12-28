@@ -123,7 +123,7 @@
                       class="form-control" />
                     {% if object.anexo_um %}
                     <div class="mt-2">
-                      <span>{{ object.anexo_um.url }}</span>
+                      {% if anexo_um_url %}<span>{{ anexo_um_url }}</span>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
                     </div>
                     {% endif %}
                   </div>
@@ -134,7 +134,7 @@
                       class="form-control" />
                     {% if object.anexo_dois %}
                     <div class="mt-2">
-                      <span>{{ object.anexo_dois.url }}</span>
+                      {% if anexo_dois_url %}<span>{{ anexo_dois_url }}</span>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
                     </div>
                     {% endif %}
                   </div>
@@ -145,7 +145,7 @@
                       class="form-control" />
                     {% if object.anexo_tres %}
                     <div class="mt-2">
-                      <span>{{ object.anexo_tres.url }}</span>
+                      {% if anexo_tres_url %}<span>{{ anexo_tres_url }}</span>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
                     </div>
                     {% endif %}
                   </div>

@@ -155,18 +155,22 @@
                 <label>Anexo Um:</label>
                 {% if atendimento.anexo_um.name %} {% if anexo_um_exists %}
                 <div class="d-flex align-items-center">
+                  {% if anexo_um_url %}
                   <a
-                    href="{{ atendimento.anexo_um.url }}"
+                    href="{{ anexo_um_url }}"
                     target="_blank"
                     class="btn btn-primary me-2"
                     ><i class="fas fa-external-link-alt"></i
                   ></a>
                   <a
-                    href="{{ atendimento.anexo_um.url }}"
+                    href="{{ anexo_um_url }}"
                     download
                     class="btn btn-secondary me-2"
                     ><i class="fas fa-download"></i
                   ></a>
+                  {% else %}
+                  <span class="text-muted small me-2">Anexo indisponível no armazenamento.</span>
+                  {% endif %}
                   <p class="mb-0">{{ atendimento.anexo_um.name }}</p>
                 </div>
                 {% else %}
@@ -181,18 +185,22 @@
                 <label>Anexo Dois:</label>
                 {% if atendimento.anexo_dois.name %} {% if anexo_dois_exists %}
                 <div class="d-flex align-items-center">
+                  {% if anexo_dois_url %}
                   <a
-                    href="{{ atendimento.anexo_dois.url }}"
+                    href="{{ anexo_dois_url }}"
                     target="_blank"
                     class="btn btn-primary me-2"
                     ><i class="fas fa-external-link-alt"></i
                   ></a>
                   <a
-                    href="{{ atendimento.anexo_dois.url }}"
+                    href="{{ anexo_dois_url }}"
                     download
                     class="btn btn-secondary me-2"
                     ><i class="fas fa-download"></i
                   ></a>
+                  {% else %}
+                  <span class="text-muted small me-2">Anexo indisponível no armazenamento.</span>
+                  {% endif %}
                   <p class="mb-0">{{ atendimento.anexo_dois.name }}</p>
                 </div>
                 {% else %}
@@ -207,18 +215,22 @@
                 <label>Anexo Três:</label>
                 {% if atendimento.anexo_tres.name %} {% if anexo_tres_exists %}
                 <div class="d-flex align-items-center">
+                  {% if anexo_tres_url %}
                   <a
-                    href="{{ atendimento.anexo_tres.url }}"
+                    href="{{ anexo_tres_url }}"
                     target="_blank"
                     class="btn btn-primary me-2"
                     ><i class="fas fa-external-link-alt"></i
                   ></a>
                   <a
-                    href="{{ atendimento.anexo_tres.url }}"
+                    href="{{ anexo_tres_url }}"
                     download
                     class="btn btn-secondary me-2"
                     ><i class="fas fa-download"></i
                   ></a>
+                  {% else %}
+                  <span class="text-muted small me-2">Anexo indisponível no armazenamento.</span>
+                  {% endif %}
                   <p class="mb-0">{{ atendimento.anexo_tres.name }}</p>
                 </div>
                 {% else %}

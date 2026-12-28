@@ -417,6 +417,11 @@ class AtendimentoDetailView(LoginRequiredMixin, CustomPermissionRequiredMixin, F
         context['anexo_dois_exists'] = _anexo_existe(self.object.anexo_dois)
         context['anexo_tres_exists'] = _anexo_existe(self.object.anexo_tres)
 
+        from dominios.utils import url_anexo_seguro
+        context['anexo_um_url'] = url_anexo_seguro(self.object.anexo_um)
+        context['anexo_dois_url'] = url_anexo_seguro(self.object.anexo_dois)
+        context['anexo_tres_url'] = url_anexo_seguro(self.object.anexo_tres)
+
         context['diagnostico_encaminhamento'] = self.object.diagnostico_encaminhamento.all()
 
         return context
@@ -470,6 +475,13 @@ class AtendimentoUpdateView(LoginRequiredMixin, CustomPermissionRequiredMixin, F
         context['cad_index'] = reverse_lazy('cadastros_index')
         context['list_index'] = reverse_lazy('atendimento_listar')
         context['pessoa_form'] = PessoaDetailForm(instance=pessoa)
+
+        # URLs dos anexos calculadas de forma segura: um arquivo ausente ou
+        # storage privado/indisponível não pode derrubar a edição com 500.
+        from dominios.utils import url_anexo_seguro
+        context['anexo_um_url'] = url_anexo_seguro(getattr(self.object, 'anexo_um', None))
+        context['anexo_dois_url'] = url_anexo_seguro(getattr(self.object, 'anexo_dois', None))
+        context['anexo_tres_url'] = url_anexo_seguro(getattr(self.object, 'anexo_tres', None))
 
         return context
 
