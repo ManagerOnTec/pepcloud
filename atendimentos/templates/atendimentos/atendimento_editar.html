@@ -123,7 +123,7 @@
                       class="form-control" />
                     {% if object.anexo_um %}
                     <div class="mt-2">
-                      {% if anexo_um_url %}<span>{{ anexo_um_url }}</span>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
+                      {% if anexo_um_url %}<a href="{{ anexo_um_url }}" target="_blank" rel="noopener">Abrir anexo um em nova aba</a>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
                     </div>
                     {% endif %}
                   </div>
@@ -134,7 +134,7 @@
                       class="form-control" />
                     {% if object.anexo_dois %}
                     <div class="mt-2">
-                      {% if anexo_dois_url %}<span>{{ anexo_dois_url }}</span>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
+                      {% if anexo_dois_url %}<a href="{{ anexo_dois_url }}" target="_blank" rel="noopener">Abrir anexo dois em nova aba</a>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
                     </div>
                     {% endif %}
                   </div>
@@ -145,7 +145,7 @@
                       class="form-control" />
                     {% if object.anexo_tres %}
                     <div class="mt-2">
-                      {% if anexo_tres_url %}<span>{{ anexo_tres_url }}</span>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
+                      {% if anexo_tres_url %}<a href="{{ anexo_tres_url }}" target="_blank" rel="noopener">Abrir anexo três em nova aba</a>{% else %}<span class="text-muted">Anexo indisponível no armazenamento.</span>{% endif %}
                     </div>
                     {% endif %}
                   </div>
