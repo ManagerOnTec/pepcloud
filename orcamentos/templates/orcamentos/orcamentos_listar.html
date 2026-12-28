@@ -105,9 +105,11 @@
             </form>
 
             {% if orcamentos.anexo_disponivel %}
+            {% with anexo_url=orcamentos.anexo|file_url %}
             <!-- BOTÃO PARA VISUALIZAR ANEXO -->
+            {% if anexo_url %}
             <a
-              href="{{ orcamentos.anexo.url }}"
+              href="{{ anexo_url }}"
               title="Visualizar Anexo"
               aria-label="Visualizar anexo do orçamento"
               class="btn btn-outline-info btn-sm listing-action-btn"
@@ -115,6 +117,10 @@
             >
               <i class="fas fa-paperclip"></i>
             </a>
+            {% else %}
+            <span class="text-muted small" role="status" title="Edite o orçamento para anexar o arquivo novamente.">Anexo indisponível</span>
+            {% endif %}
+            {% endwith %}
             {% elif orcamentos.anexo %}
             <span class="text-muted small" role="status" title="Edite o orçamento para anexar o arquivo novamente.">Anexo indisponível</span>
             {% endif %}

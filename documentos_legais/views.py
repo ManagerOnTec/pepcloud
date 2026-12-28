@@ -344,7 +344,9 @@ class DocumentoLegalPdfView(LoginRequiredMixin, CustomPermissionRequiredMixin, V
             pk=kwargs['pk'],
             estabelecimento_id=request.session.get('estabelecimento_id'),
         )
-        if not documento.pdf_gerado or not self._anexo_nome_disponivel(documento.pdf_gerado):
+        from dominios.utils import anexo_da_storage_disponivel
+        if not documento.pdf_gerado or not anexo_da_storage_disponivel(
+                documento.pdf_gerado):
             raise Http404('PDF não encontrado para este documento.')
         try:
             return FileResponse(documento.pdf_gerado.open('rb'), content_type='application/pdf')

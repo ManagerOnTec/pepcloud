@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load templatetags %}
 
 {% block breadcrumbs %}
   {% include "admin/includes/breadcrumbs.html" %}
@@ -11,10 +12,16 @@
     {{ pagamento.dt_vencimento|date:"d/m/Y" }}</p>
 
   {% if arquivo_atual %}
+    {% with arquivo_url=arquivo_atual|file_url %}
     <p>Arquivo atual:
-      <a href="{{ arquivo_atual.url }}" target="_blank"
+      {% if arquivo_url %}
+      <a href="{{ arquivo_url }}" target="_blank"
          rel="noopener noreferrer">Abrir {{ rotulo }}</a>.
+      {% else %}
+      <span>{{ arquivo_atual.name }} (indisponível no armazenamento)</span>.
+      {% endif %}
       Enviar outro arquivo substituirá o atual.</p>
+    {% endwith %}
   {% endif %}
 
   <form method="post" enctype="multipart/form-data">

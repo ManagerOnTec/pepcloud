@@ -101,9 +101,11 @@
             </form>
 
             {% if oficios.anexo_disponivel %}
+            {% with anexo_url=oficios.anexo|file_url %}
             <!-- BOTÃO PARA VISUALIZAR ANEXO -->
+            {% if anexo_url %}
             <a
-              href="{{ oficios.anexo.url }}"
+              href="{{ anexo_url }}"
               title="Visualizar Anexo"
               aria-label="Visualizar anexo do ofício"
               class="btn btn-outline-info btn-sm listing-action-btn"
@@ -111,6 +113,10 @@
             >
               <i class="fas fa-paperclip"></i>
             </a>
+            {% else %}
+            <span class="text-muted small" role="status" title="Edite o ofício para anexar o arquivo novamente.">Anexo indisponível</span>
+            {% endif %}
+            {% endwith %}
             {% elif oficios.anexo %}
             <span class="text-muted small" role="status" title="Edite o ofício para anexar o arquivo novamente.">Anexo indisponível</span>
             {% endif %}

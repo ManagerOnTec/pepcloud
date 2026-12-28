@@ -47,3 +47,14 @@ def is_image_file(file_field):
 def file_basename(file_field):
     name = getattr(file_field, 'name', '') or str(file_field or '')
     return os.path.basename(name)
+
+
+@register.filter
+def file_url(file_field):
+    """URL do arquivo sem propagar erro de storage (ex.: GCS sem assinatura)."""
+    if not file_field:
+        return ''
+    try:
+        return file_field.url or ''
+    except Exception:
+        return ''

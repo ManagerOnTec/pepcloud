@@ -69,3 +69,23 @@ class AuditoriaAdminReadonlyTest(TestCase):
         for campo in ('us_registro', 'dt_registro',
                       'us_atualizacao', 'dt_atualizacao'):
             self.assertIn(campo, campos)
+
+
+class TemplateFileUrlSafeTest(TestCase):
+    def test_field_file_renderiza_sem_url_assinada(self):
+        from django.template.loader import render_to_string
+        class ArquivoRuim:
+            name = 'docs/x.pdf'
+            def __str__(self):
+                return 'docs/x.pdf'
+            @property
+            def url(self):
+                raise RuntimeError('GCS sem assinatura')
+        from django import forms
+        class F(forms.Form):
+            anexo = forms.FileField(required=False, widget=forms.ClearableFileInput)
+        class FakeInstance:
+            pass
+        # apenas valida o filtro/template não estoura
+        from admin_cadastros.templatetags.templatetags import file_url
+        self.assertEqual(file_url(ArquivoRuim()), '')

@@ -28,19 +28,25 @@
 
     <div id="{{ preview_id }}" class="mt-3">
         {% if current_file %}
-            {% if current_file|is_image_file %}
-            <a href="{{ current_file.url }}" target="_blank" rel="noopener noreferrer" class="d-inline-block">
-                <img
-                    src="{{ current_file.url }}"
-                    alt="{{ field.label }}"
-                    class="img-fluid img-thumbnail shadow-sm"
-                    style="max-width: 220px; max-height: 220px; object-fit: contain;"
-                />
-            </a>
-            <div class="small text-muted mt-2">{{ current_file|file_basename }}</div>
+            {% with arquivo_url=current_file|file_url %}
+            {% if arquivo_url %}
+                {% if current_file|is_image_file %}
+                <a href="{{ arquivo_url }}" target="_blank" rel="noopener noreferrer" class="d-inline-block">
+                    <img
+                        src="{{ arquivo_url }}"
+                        alt="{{ field.label }}"
+                        class="img-fluid img-thumbnail shadow-sm"
+                        style="max-width: 220px; max-height: 220px; object-fit: contain;"
+                    />
+                </a>
+                <div class="small text-muted mt-2">{{ current_file|file_basename }}</div>
+                {% else %}
+                <a href="{{ arquivo_url }}" target="_blank" rel="noopener noreferrer">{{ current_file|file_basename }}</a>
+                {% endif %}
             {% else %}
-            <a href="{{ current_file.url }}" target="_blank" rel="noopener noreferrer">{{ current_file|file_basename }}</a>
+            <div class="small text-muted mt-2">{{ current_file|file_basename }} — arquivo indisponível no armazenamento.</div>
             {% endif %}
+            {% endwith %}
         {% endif %}
     </div>
 </div>

@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load crispy_forms_tags %}
+{% load templatetags %}
 {% block titulos %}{{ title }}|{% endblock %}
 
 {% block extra_head %}
@@ -48,9 +49,15 @@
                             <div class="col-md-6">
                                 <label class="form-label">Anexo</label>
                                 {% if documento.anexo and documento.anexo_disponivel %}
-                                <a href="{{ documento.anexo.url }}" target="_blank" class="form-control" style="text-decoration:none;">
+                                {% with anexo_url=documento.anexo|file_url %}
+                                {% if anexo_url %}
+                                <a href="{{ anexo_url }}" target="_blank" class="form-control" style="text-decoration:none;">
                                     <i class="fas fa-paperclip me-1"></i>{{ documento.anexo.name }}
                                 </a>
+                                {% else %}
+                                <input class="form-control" value="Anexo indisponível no armazenamento" disabled>
+                                {% endif %}
+                                {% endwith %}
                                 {% elif documento.anexo %}
                                 <input class="form-control" value="Anexo indisponível no armazenamento" disabled>
                                 {% else %}
