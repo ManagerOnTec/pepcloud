@@ -112,65 +112,71 @@ def _dados_filtros_documento(request):
 def _aplicar_filtros_documento(queryset, dados):
     filtros = {}
 
-    status = dados.get('status')
-    if status in ('A', 'I'):
-        queryset = queryset.filter(status=status)
-        filtros['status'] = status
+    status = _limpar_lista(dados.get('status'))
+    try:
+        if status in ('A', 'I'):
+            queryset = queryset.filter(status=status)
+            filtros['status'] = status
+    except (ValueError, TypeError):
+        pass
 
-    tipo = dados.get('tipo')
+    tipo = _limpar_lista(dados.get('tipo'))
     if tipo:
         try:
             queryset = queryset.filter(tipo_id=int(tipo))
-            filtros['tipo'] = str(tipo)
+            filtros['tipo'] = tipo
         except (TypeError, ValueError):
             pass
 
-    situacao = dados.get('situacao')
+    situacao = _limpar_lista(dados.get('situacao'))
     if situacao in (
             'vigente', 'proximo', 'vencido', 'aguardando_renovacao',
             'sem_vigencia'):
         hoje = timezone.localdate()
-        if situacao == 'vigente':
-            queryset = queryset.filter(
-                vigencia_final__gte=hoje, status='A').filter(
-                Q(inicio_renovacao__isnull=True)
-                | Q(inicio_renovacao__gt=hoje))
-        elif situacao == 'proximo':
-            queryset = queryset.filter(
-                vigencia_final__gte=hoje,
-                vigencia_final__lte=hoje + timezone.timedelta(days=30),
-                status='A')
-        elif situacao == 'vencido':
-            queryset = queryset.filter(
-                vigencia_final__lt=hoje, status='A')
-        elif situacao == 'aguardando_renovacao':
-            queryset = queryset.filter(
-                inicio_renovacao__lte=hoje, status='A').filter(
-                Q(vigencia_final__isnull=True)
-                | Q(vigencia_final__gte=hoje))
-        elif situacao == 'sem_vigencia':
-            queryset = queryset.filter(vigencia_final__isnull=True)
-        filtros['situacao'] = situacao
+        try:
+            if situacao == 'vigente':
+                queryset = queryset.filter(
+                    vigencia_final__gte=hoje, status='A').filter(
+                    Q(inicio_renovacao__isnull=True)
+                    | Q(inicio_renovacao__gt=hoje))
+            elif situacao == 'proximo':
+                queryset = queryset.filter(
+                    vigencia_final__gte=hoje,
+                    vigencia_final__lte=hoje + timezone.timedelta(days=30),
+                    status='A')
+            elif situacao == 'vencido':
+                queryset = queryset.filter(
+                    vigencia_final__lt=hoje, status='A')
+            elif situacao == 'aguardando_renovacao':
+                queryset = queryset.filter(
+                    inicio_renovacao__lte=hoje, status='A').filter(
+                    Q(vigencia_final__isnull=True)
+                    | Q(vigencia_final__gte=hoje))
+            elif situacao == 'sem_vigencia':
+                queryset = queryset.filter(vigencia_final__isnull=True)
+            filtros['situacao'] = situacao
+        except (ValueError, TypeError):
+            pass
 
     from datetime import date
+    valor_inicio = _limpar_lista(dados.get('data_inicio'))
+    valor_fim = _limpar_lista(dados.get('data_fim'))
     try:
-        data_inicio = date.fromisoformat(dados.get('data_inicio')) \
-            if dados.get('data_inicio') else None
+        data_inicio = date.fromisoformat(valor_inicio) if valor_inicio else None
     except (TypeError, ValueError):
         data_inicio = None
     try:
-        data_fim = date.fromisoformat(dados.get('data_fim')) \
-            if dados.get('data_fim') else None
+        data_fim = date.fromisoformat(valor_fim) if valor_fim else None
     except (TypeError, ValueError):
         data_fim = None
     if data_inicio:
         queryset = queryset.filter(vigencia_final__gte=data_inicio)
-        filtros['data_inicio'] = dados.get('data_inicio')
+        filtros['data_inicio'] = valor_inicio
     if data_fim:
         queryset = queryset.filter(vigencia_final__lte=data_fim)
-        filtros['data_fim'] = dados.get('data_fim')
+        filtros['data_fim'] = valor_fim
 
-    busca = (dados.get('q') or '').strip()
+    busca = _limpar_lista(dados.get('q'))
     if busca:
         queryset = queryset.filter(
             Q(descricao_documento__icontains=busca)
@@ -637,33 +643,51 @@ def _dados_filtros_tarefa(request):
     return dict(filtros)
 
 
+def _limpar_lista(valor):
+    """QueryDict pode trazer lista (`?situacao=X&situacao=`) — pega o último
+    valor não vazio; garante string para comparações/`filter`."""
+    if isinstance(valor, (list, tuple)):
+        valores = [v for v in valor if v not in (None, '')]
+        valor = valores[-1] if valores else ''
+    if valor is None:
+        return ''
+    return str(valor).strip()
+
+
 def _aplicar_filtros_tarefa(queryset, dados):
     filtros = {}
 
-    documento = dados.get('documento')
+    documento = _limpar_lista(dados.get('documento'))
     if documento:
         try:
             queryset = queryset.filter(documento_id=int(documento))
-            filtros['documento'] = str(documento)
+            filtros['documento'] = documento
         except (TypeError, ValueError):
             pass
 
-    situacao = dados.get('situacao')
-    if situacao in ('P', 'A', 'C', 'X'):
-        queryset = queryset.filter(status=situacao)
-        filtros['situacao'] = situacao
-    elif situacao == 'atrasadas':
-        queryset = queryset.filter(
-            status__in=('P', 'A'),
-            data_prazo__lt=timezone.localdate())
-        filtros['situacao'] = 'atrasadas'
+    situacao = _limpar_lista(dados.get('situacao'))
+    try:
+        if situacao in ('P', 'A', 'C', 'X'):
+            queryset = queryset.filter(status=situacao)
+            filtros['situacao'] = situacao
+        elif situacao == 'atrasadas':
+            queryset = queryset.filter(
+                status__in=('P', 'A'),
+                data_prazo__lt=timezone.localdate())
+            filtros['situacao'] = 'atrasadas'
+    except (ValueError, TypeError):
+        # Valor inválido no filtro nunca derruba a listagem.
+        pass
 
-    prioridade = dados.get('prioridade')
-    if prioridade in ('B', 'M', 'A'):
-        queryset = queryset.filter(prioridade=prioridade)
-        filtros['prioridade'] = prioridade
+    prioridade = _limpar_lista(dados.get('prioridade'))
+    try:
+        if prioridade in ('B', 'M', 'A'):
+            queryset = queryset.filter(prioridade=prioridade)
+            filtros['prioridade'] = prioridade
+    except (ValueError, TypeError):
+        pass
 
-    busca = (dados.get('q') or '').strip()
+    busca = _limpar_lista(dados.get('q'))
     if busca:
         queryset = queryset.filter(
             Q(titulo__icontains=busca)
