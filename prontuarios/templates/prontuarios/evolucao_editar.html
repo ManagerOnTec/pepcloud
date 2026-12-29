@@ -140,7 +140,7 @@
 
                             <div class="col-md-12">
                                 {% for field in form %}
-                                {% if field.name != "tipo_evolucao" and field.name != "anexo_evolucao" %}
+                                {% if field.name != "tipo_evolucao" and field.name != "anexo_evolucao" and field.name != "anexo_evolucao_data" %}
                                 {{ field|as_crispy_field }}
                                 {% endif %}
                                 {% endfor %}
@@ -155,7 +155,7 @@
 
 
                             <div class="col-md-12 mt-2">
-                                {% include 'parciais/_attachment_input_preview.html' with field=form.anexo_evolucao current_file=form.instance.anexo_evolucao preview_id='preview-anexo-evolucao-editar' title='Imagem da Evolução' accept='image/png,image/jpeg' data_allowed_extensions='jpg,jpeg,png' data_max_file_size_mb='5' %}
+                                {% include 'parciais/_evolucao_anexo_escolha.html' with modo='editar' %}
                             </div>
 
 
@@ -182,6 +182,5 @@
 
 <script type="text/javascript" src="{% static 'js/evolucao_cadastrar_textos.js' %}"></script>
 
-<script src="{% static 'js/anexoevolucao.js' %}"></script>
-<script src="{% static 'js/workflow_attachment_preview.js' %}"></script>
+<script src="{% static 'js/evolucao_anexo_escolha.js' %}"></script>
 {% endblock %}

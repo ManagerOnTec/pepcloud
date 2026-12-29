@@ -68,6 +68,12 @@ def _is_supported_report_image(file_name):
 
 
 def _resolve_report_image_path(obj, nome_modelo):
+    """Retorna um stream com a imagem anexada (bytes do storage).
+
+    Funciona em disco local e no GCS/Cloud Run, onde `.path` não existe.
+    """
+    from io import BytesIO
+
     field_name = REPORT_IMAGE_FIELDS.get(nome_modelo)
     if not field_name:
         return None
@@ -80,8 +86,12 @@ def _resolve_report_image_path(obj, nome_modelo):
         return None
 
     try:
-        return file_field.path
-    except (AttributeError, NotImplementedError, OSError, ValueError):
+        with file_field.open('rb') as arquivo:
+            dados = arquivo.read()
+        if not dados:
+            return None
+        return BytesIO(dados)
+    except Exception:
         return None
 
 
@@ -524,9 +534,28 @@ def gerar_pdf_prontuario(obj, user, assinar=False, assinatura_texto=None):
     ####################################
     # atribuindo os valores do gerenciador ou do modelo para var dos dados principais
 
+    def _logo_stream(logo_field):
+        """Lê o logo do storage (disco ou GCS) como BytesIO.
+
+        O `.path` só existe em disco local; no Cloud Run/GCS ele lança
+        NotImplementedError e quebrava a geração do PDF. Ler os bytes pelo
+        storage funciona nos dois ambientes.
+        """
+        if not logo_field or not getattr(logo_field, 'name', None):
+            return None
+        from io import BytesIO as _BytesIO
+        try:
+            with logo_field.open('rb') as arquivo:
+                dados = arquivo.read()
+            if dados:
+                return _BytesIO(dados)
+        except Exception:
+            pass
+        return None
+
     if gerenciador_personalizado:
         # header objetos
-        logo_path = gerenciador_personalizado.logo_header.path if gerenciador_personalizado.logo_header else None
+        logo_path = _logo_stream(gerenciador_personalizado.logo_header)
         header_data = gerenciador_personalizado.dados_header
         right_data = gerenciador_personalizado.dados_right_header
         # footer objeto
@@ -534,7 +563,7 @@ def gerar_pdf_prontuario(obj, user, assinar=False, assinatura_texto=None):
 
     elif gerenciador_geral:
         # header objeto
-        logo_path = gerenciador_geral.logo_header.path if gerenciador_geral.logo_header else None
+        logo_path = _logo_stream(gerenciador_geral.logo_header)
         header_data = gerenciador_geral.dados_header
         right_data = gerenciador_geral.dados_right_header
         # footer objeto
@@ -566,6 +595,24 @@ def gerar_pdf_prontuario(obj, user, assinar=False, assinatura_texto=None):
 
     body_flowable = genParagrafosRel(texto_parag, content_width, 0, None, tipo=nome_modelo)
     story = []
+
+    # A imagem anexada (quando existe) abre o corpo do relatório, antes do
+    # texto — proporcional e limitada à largura da área útil / altura útil de
+    # uma página A4 (nunca estoura a página).
+    if report_image_path:
+        try:
+            anexo_img = Image(report_image_path)
+            max_w = content_width
+            max_h = (page_height - top_margin - bottom_margin) * 0.60
+            escala = min(max_w / anexo_img.drawWidth,
+                         max_h / anexo_img.drawHeight, 1)
+            anexo_img.drawWidth *= escala
+            anexo_img.drawHeight *= escala
+            story.append(anexo_img)
+            from reportlab.platypus import Spacer
+            story.append(Spacer(1, 4 * mm))
+        except Exception:
+            pass
     if isinstance(body_flowable, list):
         story.extend(body_flowable)
     else:
@@ -650,31 +697,6 @@ def gerar_pdf_prontuario(obj, user, assinar=False, assinatura_texto=None):
         if flowable_h > 0:
             flowable.drawOn(canvas_obj, left_margin, current_y - flowable_h)
             current_y = body_bottom
-
-    if report_image_path:
-        canvas_obj.showPage()
-        image_top_y, footer_top = draw_fixed_sections()
-        image_bottom_y = get_body_bottom(footer_top)
-        available_height = max(image_top_y - image_bottom_y, 1)
-
-        try:
-            anexo = Image(report_image_path)
-            max_width = min(content_width * 0.55, 90 * mm)
-            max_height = min(available_height * 0.70, 110 * mm)
-            escala = min(
-                max_width / anexo.drawWidth,
-                max_height / anexo.drawHeight,
-                1,
-            )
-
-            anexo.drawWidth *= escala
-            anexo.drawHeight *= escala
-
-            image_x = left_margin + ((content_width - anexo.drawWidth) / 2)
-            image_y = image_bottom_y + ((available_height - anexo.drawHeight) / 2)
-            anexo.drawOn(canvas_obj, image_x, image_y)
-        except Exception:
-            pass
 
     canvas_obj.save()
     buffer.seek(0)

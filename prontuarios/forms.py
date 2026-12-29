@@ -59,7 +59,40 @@ from dominios.utils import validar_tamanho_ata
 from django.db.models import Q
 
 
-class EvolucaoCreateForm(FilterByStatusMixin, forms.ModelForm):
+class AnexoEvolucaoMixin:
+    """Campo oculto `anexo_evolucao_data` (captura da câmera em data URL).
+
+    Quando preenchido, é salvo em `anexo_evolucao` substituindo o upload de
+    arquivo — o usuário escolhe subir imagem OU capturar foto.
+    """
+
+    def _adicionar_campo_captura(self):
+        self.fields['anexo_evolucao_data'] = forms.CharField(
+            required=False, widget=forms.HiddenInput())
+
+    def _salvar_captura(self, instance):
+        import base64
+        import uuid
+        from urllib.parse import unquote
+        from django.core.files.base import ContentFile
+        data_url = unquote(self.cleaned_data.get('anexo_evolucao_data') or '')
+        if not data_url:
+            return
+        if ';base64,' not in data_url:
+            return
+        try:
+            _, encoded = data_url.split(';base64,', 1)
+            bytes_img = base64.b64decode(encoded)
+        except Exception:
+            return
+        if not bytes_img:
+            return
+        instance.anexo_evolucao.save(
+            f'evolucao_{uuid.uuid4().hex}.png',
+            ContentFile(bytes_img), save=False)
+
+
+class EvolucaoCreateForm(AnexoEvolucaoMixin, FilterByStatusMixin, forms.ModelForm):
 
     evolucao = forms.CharField(
         widget=TinyMCE(
@@ -93,12 +126,15 @@ class EvolucaoCreateForm(FilterByStatusMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         self.instance.created_by = user
+        self._adicionar_campo_captura()
 
         if not self.instance.pk:
             self.fields['status'].widget.attrs['style'] = 'display:none;'
 
     def save(self, commit=True):
         instance = super().save(commit=False)
+        # Captura da câmera (quando usada) substitui o upload de arquivo.
+        self._salvar_captura(instance)
         # Atribui o usuário que está criando a evolução
         # instance.created_by = self.initial.get('user')
 
@@ -132,7 +168,7 @@ class EvolucaoDetailForm(forms.ModelForm):
             self.fields[field].widget.attrs['disabled'] = True
 
 
-class EvolucaoUpdateForm(forms.ModelForm):
+class EvolucaoUpdateForm(AnexoEvolucaoMixin, forms.ModelForm):
 
     evolucao = forms.CharField(
         widget=TinyMCE(
@@ -157,6 +193,17 @@ class EvolucaoUpdateForm(forms.ModelForm):
             'atendimento': forms.HiddenInput(),  # Campo atendimento como input oculto
             # Campo evolucao com atributos personalizados
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._adicionar_campo_captura()
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        self._salvar_captura(instance)
+        if commit:
+            instance.save()
+        return instance
 
 
 class PsicoterapiaCreateForm(FilterByStatusMixin, forms.ModelForm):

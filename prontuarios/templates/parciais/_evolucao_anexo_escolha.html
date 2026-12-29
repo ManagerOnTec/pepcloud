@@ -1,0 +1,66 @@
+{% load templatetags %}
+
+<div class="evolucao-anexo-escolha" id="evolucao-anexo-escolha-{{ modo }}" data-modo="{{ modo }}">
+    <h5 class="workflow-form-title mb-3 text-center">Imagem da Evolução</h5>
+
+    <div class="d-flex gap-2 justify-content-center mb-3 flex-wrap">
+        <button type="button" class="btn btn-outline-primary btn-sm evolucao-anexo-tab active"
+                data-escolha="upload">Subir imagem</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm evolucao-anexo-tab"
+                data-escolha="camera">Capturar foto</button>
+    </div>
+
+    {{ form.anexo_evolucao_data }}
+
+    <!-- SUBIR IMAGEM -->
+    <div class="evolucao-anexo-bloco" data-bloco="upload">
+        <label for="{{ form.anexo_evolucao.auto_id }}">{{ form.anexo_evolucao.label }}</label>
+        <input
+            type="file"
+            name="{{ form.anexo_evolucao.name }}"
+            id="{{ form.anexo_evolucao.auto_id }}"
+            class="form-control evolucao-anexo-file"
+            accept="image/png,image/jpeg"
+            data-allowed-extensions="jpg,jpeg,png"
+            data-max-file-size-mb="5"
+            data-preview-target="evolucao-anexo-preview-{{ modo }}"
+        />
+        <small class="form-text text-muted d-block mt-2">{{ form.anexo_evolucao.help_text }}</small>
+        {% if form.anexo_evolucao.errors %}
+        <div class="text-danger small mt-2">{{ form.anexo_evolucao.errors }}</div>
+        {% endif %}
+        <div class="small text-muted mt-2 evolucao-anexo-feedback" data-feedback="upload"></div>
+        <div id="evolucao-anexo-preview-{{ modo }}" class="mt-3">
+            {% if form.instance.anexo_evolucao %}
+            {% with anexo_url=form.instance.anexo_evolucao|file_url %}
+            {% if anexo_url %}
+            <a href="{{ anexo_url }}" target="_blank" rel="noopener noreferrer" class="d-inline-block">
+                <img src="{{ anexo_url }}" alt="Imagem atual da evolução"
+                     class="img-fluid img-thumbnail shadow-sm"
+                     style="max-width: 220px; max-height: 220px; object-fit: contain;">
+            </a>
+            {% else %}
+            <div class="small text-muted">{{ form.instance.anexo_evolucao|file_basename }} — imagem indisponível no armazenamento.</div>
+            {% endif %}
+            {% endwith %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- CAPTURAR FOTO -->
+    <div class="evolucao-anexo-bloco d-none" data-bloco="camera">
+        <div class="workflow-signature-box">
+            <video id="evolucao-camera-stream-{{ modo }}" autoplay playsinline muted
+                   style="width:100%; max-width:100%; border:1px dashed #6c757d; border-radius:8px; background:#0b1220;"></video>
+            <canvas id="evolucao-camera-canvas-{{ modo }}" width="760" height="420" class="d-none"></canvas>
+            <div class="mt-3 d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-outline-primary btn-sm evolucao-camera-start">Ativar câmera</button>
+                <button type="button" class="btn btn-outline-success btn-sm evolucao-camera-capture" disabled>Capturar imagem</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm evolucao-camera-reset">Refazer imagem</button>
+            </div>
+            <div class="workflow-form-note mt-3 evolucao-camera-feedback">Nenhuma imagem capturada ainda.</div>
+            <img id="evolucao-camera-preview-{{ modo }}" class="img-fluid rounded border mt-3 d-none"
+                 alt="Prévia da imagem capturada">
+        </div>
+    </div>
+</div>
