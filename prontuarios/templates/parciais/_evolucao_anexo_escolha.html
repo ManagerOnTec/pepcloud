@@ -3,16 +3,9 @@
 <div class="evolucao-anexo-escolha" id="evolucao-anexo-escolha-{{ modo }}" data-modo="{{ modo }}">
     <h5 class="workflow-form-title mb-3 text-center">Imagem da Evolução</h5>
 
-    <div class="d-flex gap-2 justify-content-center mb-3 flex-wrap">
-        <button type="button" class="btn btn-outline-primary btn-sm evolucao-anexo-tab active"
-                data-escolha="upload">Subir imagem</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm evolucao-anexo-tab"
-                data-escolha="camera">Capturar foto</button>
-    </div>
-
     {{ form.anexo_evolucao_data }}
 
-    <!-- SUBIR IMAGEM -->
+    <!-- ESCOLHER ARQUIVO -->
     <div class="evolucao-anexo-bloco" data-bloco="upload">
         <label for="{{ form.anexo_evolucao.auto_id }}">{{ form.anexo_evolucao.label }}</label>
         <input
@@ -48,7 +41,7 @@
     </div>
 
     <!-- CAPTURAR FOTO -->
-    <div class="evolucao-anexo-bloco d-none" data-bloco="camera">
+    <div class="evolucao-anexo-bloco" data-bloco="camera">
         <div class="workflow-signature-box">
             <video id="evolucao-camera-stream-{{ modo }}" autoplay playsinline muted
                    style="width:100%; max-width:100%; border:1px dashed #6c757d; border-radius:8px; background:#0b1220;"></video>

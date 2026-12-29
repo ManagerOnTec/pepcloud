@@ -1,9 +1,9 @@
 /*
- * Imagem da Evolução: escolher entre SUBIR IMAGEM ou CAPTURAR FOTO (câmera).
+ * Imagem da Evolução: o usuário pode ESCOLHER UM ARQUIVO ou CAPTURAR FOTO
+ * (câmera), ambos os blocos visíveis no formulário.
  *
- * - O usuário escolhe uma das abas; ao alternar, o outro caminho é limpo
- *   (o input de arquivo ou a captura em data URL), garantindo que só um
- *   anexo seja enviado.
+ * - Ao escolher arquivo, a captura pendente é limpa; ao capturar, o arquivo
+ *   escolhido é limpo — sempre só UM anexo é enviado.
  * - A captura usa a câmera (getUserMedia) e grava a imagem em data URL no
  *   campo oculto `anexo_evolucao_data`, que o form converte em `anexo_evolucao`.
  */
@@ -15,8 +15,6 @@
         }
         raiz.dataset.inicializado = '1';
 
-        const tabs = raiz.querySelectorAll('.evolucao-anexo-tab');
-        const blocos = raiz.querySelectorAll('.evolucao-anexo-bloco');
         const campoFile = raiz.querySelector('.evolucao-anexo-file');
         const campoCaptura = raiz.querySelector('input[name="anexo_evolucao_data"]');
         const feedbackUpload = raiz.querySelector('[data-feedback="upload"]');
@@ -53,31 +51,7 @@
             if (captureBtn) captureBtn.disabled = true;
         }
 
-        function mostrarAba(qual) {
-            tabs.forEach(function (tab) {
-                tab.classList.toggle('active', tab.dataset.escolha === qual);
-            });
-            blocos.forEach(function (bloco) {
-                bloco.classList.toggle('d-none', bloco.dataset.bloco !== qual);
-            });
-            if (qual === 'camera') {
-                // Capturar: zera o arquivo escolhido (só um anexo vale).
-                if (campoFile) campoFile.value = '';
-                if (previewUpload) previewUpload.innerHTML = '';
-            } else {
-                // Subir: zera a captura da câmera.
-                pararCamera();
-                if (campoCaptura) campoCaptura.value = '';
-                if (previewCam) { previewCam.src = ''; previewCam.classList.add('d-none'); }
-                setFeedbackCam('Nenhuma imagem capturada ainda.');
-            }
-        }
 
-        tabs.forEach(function (tab) {
-            tab.addEventListener('click', function () {
-                mostrarAba(tab.dataset.escolha);
-            });
-        });
 
         // --- Upload: validação simples de extensão/tamanho + preview ---
         if (campoFile) {
@@ -97,6 +71,8 @@
                 }
                 if (feedbackUpload) feedbackUpload.textContent = '';
                 if (campoCaptura) campoCaptura.value = '';
+                pararCamera();
+                if (previewCam) { previewCam.src = ''; previewCam.classList.add('d-none'); }
                 if (previewUpload) {
                     previewUpload.innerHTML = '';
                     const img = document.createElement('img');
@@ -168,7 +144,7 @@
 
         window.addEventListener('beforeunload', pararCamera);
 
-        // Estado inicial: se já existe captura no hidden (re-render), mostra a aba câmera se não houver arquivo
+        // Re-render: se já existe captura no hidden, reexibe a prévia
         if (campoCaptura && campoCaptura.value) {
             if (previewCam) { previewCam.src = campoCaptura.value; previewCam.classList.remove('d-none'); }
         }

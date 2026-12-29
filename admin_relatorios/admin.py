@@ -29,11 +29,15 @@ from .export_services import (
 class GerenciadorRelatorioGeralAdmin(admin.ModelAdmin):
     form = GerenciadorRelatorioGeralForm
     readonly_fields = ('us_registro', 'dt_registro', 'us_atualizacao', 'dt_atualizacao')
-    list_display = ('dados_header', 'dados_right_header',
+    list_display = ('dados_header', 'logo_status', 'dados_right_header',
                     'dados_footer', 'estabelecimento', 'status')
     list_filter = ('estabelecimento', 'status')
     search_fields = ('dados_header', 'dados_footer')
     # Adicione mais configurações conforme necessário
+
+    @admin.display(description='Logo', boolean=True)
+    def logo_status(self, obj):
+        return bool(obj.logo_header)
 
     def get_search_results(self, request, queryset, search_term):
         queryset, use_distinct = super().get_search_results(request, queryset, search_term)
@@ -69,10 +73,15 @@ class GerenciadorRelatorioPersonalizadoAdmin(admin.ModelAdmin):
     form = GerenciadorRelatorioPersonalizadoForm
     readonly_fields = ('us_registro', 'dt_registro', 'us_atualizacao', 'dt_atualizacao')
     list_display = ('relatorio', 'tipo_evolucao', 'tipo_exame', 'tipo_documento_legal', 'dados_header',
-                    'dados_right_header', 'dados_footer', 'estabelecimento', 'status')
+                    'logo_status', 'dados_right_header', 'dados_footer',
+                    'estabelecimento', 'status')
     list_filter = ('relatorio', 'tipo_evolucao', 'tipo_exame', 'tipo_documento_legal', 'estabelecimento', 'status')
     search_fields = ('dados_header', 'dados_footer')
     # Adicione mais configurações conforme necessário
+
+    @admin.display(description='Logo', boolean=True)
+    def logo_status(self, obj):
+        return bool(obj.logo_header)
 
     def get_search_results(self, request, queryset, search_term):
         queryset, use_distinct = super().get_search_results(request, queryset, search_term)

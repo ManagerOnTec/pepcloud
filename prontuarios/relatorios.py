@@ -602,8 +602,8 @@ def gerar_pdf_prontuario(obj, user, assinar=False, assinatura_texto=None):
     if report_image_path:
         try:
             anexo_img = Image(report_image_path)
-            max_w = content_width
-            max_h = (page_height - top_margin - bottom_margin) * 0.60
+            max_w = content_width / 2
+            max_h = (page_height - top_margin - bottom_margin) * 0.15
             escala = min(max_w / anexo_img.drawWidth,
                          max_h / anexo_img.drawHeight, 1)
             anexo_img.drawWidth *= escala
