@@ -93,6 +93,17 @@ def _querystring_filtros(filtros):
     })
 
 
+def _limpar_lista(valor):
+    """QueryDict pode trazer lista (`?situacao=X&situacao=`) — pega o último
+    valor não vazio; garante string para comparações/`filter`."""
+    if isinstance(valor, (list, tuple)):
+        valores = [v for v in valor if v not in (None, '')]
+        valor = valores[-1] if valores else ''
+    if valor is None:
+        return ''
+    return str(valor).strip()
+
+
 # ---------------------------------------------------------------------------
 # DOCUMENTOS
 # ---------------------------------------------------------------------------
@@ -641,17 +652,6 @@ def _dados_filtros_tarefa(request):
     else:
         filtros = request.session.get('gtd_tarefa_filters') or {}
     return dict(filtros)
-
-
-def _limpar_lista(valor):
-    """QueryDict pode trazer lista (`?situacao=X&situacao=`) — pega o último
-    valor não vazio; garante string para comparações/`filter`."""
-    if isinstance(valor, (list, tuple)):
-        valores = [v for v in valor if v not in (None, '')]
-        valor = valores[-1] if valores else ''
-    if valor is None:
-        return ''
-    return str(valor).strip()
 
 
 def _aplicar_filtros_tarefa(queryset, dados):

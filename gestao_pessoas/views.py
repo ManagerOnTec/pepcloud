@@ -182,6 +182,29 @@ def _aplicar_filtros_funcionario(queryset, dados):
     return queryset, filtros
 
 
+def _navegacao_funcionario(request, objeto):
+    """Navegação anterior/próximo entre os funcionários do recorte atual."""
+    base = Funcionario.objects.filter(status='A')
+    try:
+        dados = _dados_filtros_funcionario(request)
+        base, _ = _aplicar_filtros_funcionario(base, dados)
+        ids_a = list(base.values_list('id', flat=True))
+        index = ids_a.index(objeto.id)
+    except Exception:
+        # Fora do recorte filtrado (ou filtro inválido): não há navegação.
+        return {'proximo_objeto': None, 'objeto_anterior': None}
+    proximo_id = ids_a[index + 1] if index < len(ids_a) - 1 else None
+    objeto_anterior_id = ids_a[index - 1] if index > 0 else None
+    return {
+        'proximo_objeto': (
+            Funcionario.objects.filter(id=proximo_id).first()
+            if proximo_id else None),
+        'objeto_anterior': (
+            Funcionario.objects.filter(id=objeto_anterior_id).first()
+            if objeto_anterior_id else None),
+    }
+
+
 def _kpis_funcionarios(request, queryset):
     hoje = timezone.localdate()
     ativos = queryset.filter(status_funcionario='A')
@@ -469,6 +492,7 @@ class FuncionarioDetailView(
             documento.anexo_disponivel = anexo_da_storage_disponivel(
                 documento.anexo)
             documento.anexo_url_seguro = url_anexo_seguro(documento.anexo)
+        context.update(_navegacao_funcionario(self.request, self.object))
         context['objeto'] = self.object
         context['historico'] = self.object.historico.select_related('usuario')
         # Form em modo LEITURA (padrão do detalhe da Agenda).
