@@ -142,9 +142,9 @@
                 <th scope="col">ASO</th>
                 <th scope="col">Ficha de Registro</th>
                 <th scope="col">Cartão-Ponto</th>
-                <th scope="col">Periódico</th>
                 <th scope="col">Cursos Obrigatórios</th>
                 <th scope="col">Férias</th>
+                <th scope="col">Periódico</th>
                 <th scope="col">Situação</th>
             </tr>
         </thead>
@@ -275,45 +275,6 @@
                     {% endwith %}
                 </td>
 
-                <!-- Periódico -->
-                <td>
-                    <div class="small">{{ funcionario.periodico_situacao_rotulo }}</div>
-                    {% if funcionario.periodico_com_anexo %}
-                    <div class="mt-1">
-                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='periodico' objeto_id=funcionario.periodico_com_anexo.pk %}"
-                           target="_blank" class="btn btn-outline-primary btn-sm" title="Abrir anexo do periódico em nova janela">
-                            <i class="fas fa-external-link-alt"></i>
-                        </a>
-                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='periodico' objeto_id=funcionario.periodico_com_anexo.pk %}?download=1"
-                           class="btn btn-outline-secondary btn-sm" title="Baixar anexo do periódico">
-                            <i class="fas fa-download"></i>
-                        </a>
-                    </div>
-                    {% endif %}
-                    {% if pode_editar %}
-                    <div class="mt-1">
-                        <button type="button" class="btn btn-outline-primary btn-sm" title="Agendar exame"
-                            data-bs-toggle="modal" data-bs-target="#modal-periodico-agendar"
-                            data-url="{% url 'gp_periodico' pk=funcionario.pk acao='agendar' %}">
-                            <i class="fas fa-calendar-plus"></i>
-                        </button>
-                        <button type="button" class="btn btn-outline-success btn-sm" title="Registrar realização"
-                            data-bs-toggle="modal" data-bs-target="#modal-periodico-registrar"
-                            data-url="{% url 'gp_periodico' pk=funcionario.pk acao='registrar' %}">
-                            <i class="fas fa-check-double"></i>
-                        </button>
-                        {% if funcionario.periodico_lista %}
-                        <button type="button" class="btn btn-outline-info btn-sm" title="Histórico de exames"
-                            data-bs-toggle="modal" data-bs-target="#modal-periodico-historico"
-                            data-funcionario="{{ funcionario.nome }}"
-                            data-json="{{ funcionario.periodico_html }}">
-                            <i class="fas fa-history"></i>
-                        </button>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-                </td>
-
                 <!-- Cursos -->
                 <td>
                     <div class="small">
@@ -406,6 +367,45 @@
                     </div>
                     {% endif %}
                     {% endwith %}
+                </td>
+
+                <!-- Periódico -->
+                <td>
+                    <div class="small">{{ funcionario.periodico_situacao_rotulo }}</div>
+                    {% if funcionario.periodico_com_anexo %}
+                    <div class="mt-1">
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='periodico' objeto_id=funcionario.periodico_com_anexo.pk %}"
+                           target="_blank" class="btn btn-outline-primary btn-sm" title="Abrir anexo do periódico em nova janela">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='periodico' objeto_id=funcionario.periodico_com_anexo.pk %}?download=1"
+                           class="btn btn-outline-secondary btn-sm" title="Baixar anexo do periódico">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% if pode_editar %}
+                    <div class="mt-1">
+                        <button type="button" class="btn btn-outline-primary btn-sm" title="Agendar exame"
+                            data-bs-toggle="modal" data-bs-target="#modal-periodico-agendar"
+                            data-url="{% url 'gp_periodico' pk=funcionario.pk acao='agendar' %}">
+                            <i class="fas fa-calendar-plus"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" title="Registrar realização"
+                            data-bs-toggle="modal" data-bs-target="#modal-periodico-registrar"
+                            data-url="{% url 'gp_periodico' pk=funcionario.pk acao='registrar' %}">
+                            <i class="fas fa-check-double"></i>
+                        </button>
+                        {% if funcionario.periodico_lista %}
+                        <button type="button" class="btn btn-outline-info btn-sm" title="Histórico de exames"
+                            data-bs-toggle="modal" data-bs-target="#modal-periodico-historico"
+                            data-funcionario="{{ funcionario.nome }}"
+                            data-json="{{ funcionario.periodico_html }}">
+                            <i class="fas fa-history"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                 </td>
 
                 <!-- Situação -->

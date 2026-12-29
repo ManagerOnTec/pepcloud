@@ -832,6 +832,36 @@ class EvolucaoCreateView(LoginRequiredMixin, CustomPermissionRequiredMixin, Filt
         return super().dispatch(request, *args, **kwargs)
 
 
+class EvolucaoAnexoView(
+        LoginRequiredMixin, CustomPermissionRequiredMixin,
+        FilterObjectsByEstabelecimentoMixin, View):
+    """Serve a imagem da evolução direto pelo storage (abrir/baixar)."""
+
+    permission_required = 'prontuarios.view_evolucao'
+
+    def get(self, request, pk):
+        from django.http import FileResponse, Http404
+        from dominios.utils import abrir_anexo_seguro
+        evolucao = get_object_or_404(
+            Evolucao, pk=pk,
+            estabelecimento_id=request.session.get('estabelecimento_id'))
+        campo = evolucao.anexo_evolucao
+        if not campo or not campo.name:
+            raise Http404('Anexo inexistente.')
+        try:
+            arquivo = abrir_anexo_seguro(campo)
+            if not arquivo:
+                raise Http404('Imagem indisponível no armazenamento.')
+            download = request.GET.get('download') == '1'
+            return FileResponse(
+                arquivo, as_attachment=download,
+                filename=campo.name.rsplit('/', 1)[-1])
+        except Http404:
+            raise
+        except Exception:
+            raise Http404('Imagem indisponível no armazenamento.')
+
+
 class EvolucaoDetailView(LoginRequiredMixin, CustomPermissionRequiredMixin, FilterObjectsByEstabelecimentoMixin, DetailView):
     permission_required = 'prontuarios.view_evolucao'
     model = Evolucao
@@ -842,11 +872,14 @@ class EvolucaoDetailView(LoginRequiredMixin, CustomPermissionRequiredMixin, Filt
         context = super().get_context_data(**kwargs)
 
         context['evolucao_form'] = EvolucaoDetailForm(instance=self.object)
-        from dominios.utils import anexo_da_storage_disponivel, url_anexo_seguro
-        context['anexo_evolucao_disponivel'] = anexo_da_storage_disponivel(
-            self.object.anexo_evolucao)
-        context['anexo_evolucao_url'] = url_anexo_seguro(
-            self.object.anexo_evolucao)
+        # A imagem da evolução é servida pela view interna (stream pelo
+        # storage) — não depende da URL assinada do bucket.
+        evo_anexo = self.object.anexo_evolucao
+        context['anexo_evolucao_disponivel'] = bool(
+            evo_anexo and getattr(evo_anexo, 'name', None))
+        context['anexo_evolucao_url'] = (
+            reverse('evolucao_anexo', args=[self.object.pk])
+            if context['anexo_evolucao_disponivel'] else '')
 
         # Recupere o objeto Pessoa associado ao Atendimento
         pessoa = self.object.atendimento.pessoa

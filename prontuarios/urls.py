@@ -2,7 +2,7 @@ from . import views
 from . import exames_views as views_exames
 from django.urls import path
 from . views import (AdepListarAdministrarView, AdepListarAssinarView, DiagnosticoCreateView, DiagnosticoDetailView, DiagnosticoListView, DiagnosticoUpdateView, GestaoPacientesListView, ItensPrescricaoListView, PassagemPlantaoCreateView, PassagemPlantaoDetailView, PassagemPlantaoListView, PrescricaoCreateView, PrescricaoListView, PrescricaoUpdateView, ProntuarioAcessosCreateView, PsicoterapiaCreateView, PsicoterapiaDetailView, PsicoterapiaListView, PsicoterapiaUpdateView, combine_pdfs_specific, download_filtered_pdfs, download_adep_pdfs, get_aspecto_analisado, get_evidencia, PerdasGanhosCreateView, PerdasGanhosDetailView, PerdasGanhosListView, PerdasGanhosUpdateView, PlanoCuidadosCreateView, PlanoCuidadosDetailView,
-                     PlanoCuidadosListView, PlanoCuidadosUpdateView, ProntuarioDetailView, EvolucaoListView, EvolucaoCreateView, EvolucaoDetailView, EvolucaoUpdateView, ProntuarioListView, SAECreateView, SAEDetailView, SAEListView, SAEUpdateView, SinaisVitaisCreateView, SinaisVitaisDetailView, SinaisVitaisListView, SinaisVitaisUpdateView, TextoPadraoFiltradoView, AdepListView,
+                     PlanoCuidadosListView, PlanoCuidadosUpdateView, ProntuarioDetailView, EvolucaoListView, EvolucaoCreateView, EvolucaoDetailView, EvolucaoUpdateView, EvolucaoAnexoView, ProntuarioListView, SAECreateView, SAEDetailView, SAEListView, SAEUpdateView, SinaisVitaisCreateView, SinaisVitaisDetailView, SinaisVitaisListView, SinaisVitaisUpdateView, TextoPadraoFiltradoView, AdepListView,
                      SuspendPrescriptionView, PrescricaoGeralListView, RenovarPrescricoesLoteView, SuspenderPrescricoesLoteView, check_adeps)
 from . utils import buscar_diagnosticos
 from admin_prescricoes.views_prescricao_padrao import PrescricoesPadraoDisponiveisView
@@ -23,6 +23,8 @@ urlpatterns = [
          EvolucaoCreateView.as_view(), name='evolucao_cadastrar'),
     path('evolucao_detalhe/<int:pk>/',
          EvolucaoDetailView.as_view(), name='evolucao_detalhe'),
+    path('evolucao_anexo/<int:pk>/',
+         EvolucaoAnexoView.as_view(), name='evolucao_anexo'),
     path('evolucao_editar/<int:pk>/',
          EvolucaoUpdateView.as_view(), name='evolucao_editar'),
 
