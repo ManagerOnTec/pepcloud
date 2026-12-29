@@ -150,13 +150,19 @@
                 <td class="listing-cell-wrap">{{ documento.descricao_documento|default:"—" }}</td>
                 <td>
                     {% if documento.anexo and documento.anexo_disponivel %}
-                    {% with anexo_url=documento.anexo|file_url %}
-                    {% if anexo_url %}
-                    <a href="{{ anexo_url }}" target="_blank" title="Abrir anexo">
-                        <i class="fas fa-paperclip"></i> {{ documento.anexo.name|cut:"gestao_documentos/" }}
-                    </a>
-                    {% else %}—{% endif %}
-                    {% endwith %}
+                    <div class="d-flex gap-1 align-items-center">
+                        <a href="{% url 'gtd_documento_anexo' pk=documento.pk %}" target="_blank"
+                           class="btn btn-outline-primary btn-sm" title="Abrir em nova janela">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                        <a href="{% url 'gtd_documento_anexo' pk=documento.pk %}?download=1"
+                           class="btn btn-outline-secondary btn-sm" title="Baixar anexo">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        <span class="small text-truncate" title="{{ documento.anexo.name }}">
+                            {{ documento.anexo.name|cut:"gestao_documentos/" }}
+                        </span>
+                    </div>
                     {% elif documento.anexo %}—{% else %}—{% endif %}
                 </td>
                 <td>{{ documento.vigencia_inicial|date:"d/m/Y"|default:"—" }}</td>

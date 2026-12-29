@@ -368,6 +368,13 @@ class DocumentoUpdateView(
     success_url = reverse_lazy('gtd_documento_listar')
     acao_gtd = 'editar'
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if self.request.method == 'POST':
+            kwargs['data'] = self.request.POST
+            kwargs['files'] = self.request.FILES
+        return kwargs
+
     def form_valid(self, form):
         form.instance.us_atualizacao = self.request.user
         form.instance.dt_atualizacao = timezone.now()
@@ -410,6 +417,37 @@ class DocumentoUpdateView(
         context['objeto'] = self.object
         context['pode_editar'] = True
         return context
+
+
+class DocumentoAnexoView(
+        LoginRequiredMixin, CustomPermissionRequiredMixin,
+        FilterObjectsByEstabelecimentoMixin, LiberacaoGTDmixin, View):
+    """Serve o anexo do documento direto pelo storage (abrir/download)."""
+
+    permission_required = 'gestao_tarefas_documentos.view_documento'
+    acao_gtd = 'ver'
+
+    def get(self, request, pk):
+        from django.http import FileResponse, Http404
+        from dominios.utils import abrir_anexo_seguro
+        documento = get_object_or_404(
+            Documento, pk=pk,
+            estabelecimento_id=request.session.get('estabelecimento_id'))
+        campo = documento.anexo
+        if not campo or not campo.name:
+            raise Http404('Anexo inexistente.')
+        try:
+            arquivo = abrir_anexo_seguro(campo)
+            if not arquivo:
+                raise Http404('Anexo indisponível no armazenamento.')
+            download = request.GET.get('download') == '1'
+            return FileResponse(
+                arquivo, as_attachment=download,
+                filename=campo.name.rsplit('/', 1)[-1])
+        except Http404:
+            raise
+        except Exception:
+            raise Http404('Anexo indisponível no armazenamento.')
 
 
 class DocumentoDetailView(

@@ -49,15 +49,19 @@
                             <div class="col-md-6">
                                 <label class="form-label">Anexo</label>
                                 {% if documento.anexo and documento.anexo_disponivel %}
-                                {% with anexo_url=documento.anexo|file_url %}
-                                {% if anexo_url %}
-                                <a href="{{ anexo_url }}" target="_blank" class="form-control" style="text-decoration:none;">
-                                    <i class="fas fa-paperclip me-1"></i>{{ documento.anexo.name }}
-                                </a>
-                                {% else %}
-                                <input class="form-control" value="Anexo indisponível no armazenamento" disabled>
-                                {% endif %}
-                                {% endwith %}
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'gtd_documento_anexo' pk=documento.pk %}" target="_blank"
+                                       class="btn btn-primary btn-sm" title="Abrir em nova janela">
+                                        <i class="fas fa-external-link-alt"></i> Abrir
+                                    </a>
+                                    <a href="{% url 'gtd_documento_anexo' pk=documento.pk %}?download=1"
+                                       class="btn btn-secondary btn-sm" title="Baixar anexo">
+                                        <i class="fas fa-download"></i> Baixar
+                                    </a>
+                                    <span class="form-control text-truncate" style="max-width: 320px;">
+                                        <i class="fas fa-paperclip me-1"></i>{{ documento.anexo.name }}
+                                    </span>
+                                </div>
                                 {% elif documento.anexo %}
                                 <input class="form-control" value="Anexo indisponível no armazenamento" disabled>
                                 {% else %}

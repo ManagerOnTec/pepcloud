@@ -13,6 +13,8 @@ urlpatterns = [
          name='gtd_documento_editar'),
     path('documento/<int:pk>/detalhe/', views.DocumentoDetailView.as_view(),
          name='gtd_documento_detalhe'),
+    path('documento/<int:pk>/anexo/', views.DocumentoAnexoView.as_view(),
+         name='gtd_documento_anexo'),
     path('documento/<int:pk>/validar/', views.DocumentoValidarView.as_view(),
          name='gtd_documento_validar'),
     path('documento/<int:pk>/desvalidar/',
