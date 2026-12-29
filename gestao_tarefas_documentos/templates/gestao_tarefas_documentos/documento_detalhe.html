@@ -104,6 +104,39 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Tarefas vinculadas -->
+                <div class="card mb-3 mt-3">
+                    <div class="card-header">Tarefas vinculadas ({{ tarefas|length }})</div>
+                    <ul class="list-group list-group-flush">
+                        {% for tarefa in tarefas %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a href="{% url 'gtd_tarefa_listar' %}?documento={{ documento.pk }}">{{ tarefa.titulo }}</a>
+                            <span class="badge {% if tarefa.atrasada %}bg-danger{% else %}bg-secondary{% endif %}">
+                                {{ tarefa.get_status_display }}{% if tarefa.atrasada %} · atrasada{% endif %}
+                            </span>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">Nenhuma tarefa vinculada.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Histórico -->
+                <div class="card mb-3">
+                    <div class="card-header">Histórico de operações</div>
+                    <ul class="list-group list-group-flush">
+                        {% for item in historico %}
+                        <li class="list-group-item">
+                            <strong>{{ item.get_operacao_display }}</strong> —
+                            {{ item.dt_operacao|date:"d/m/Y H:i" }} por {{ item.usuario }}<br>
+                            <small class="text-muted">{{ item.descricao }}</small>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">Sem operações registradas.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
             </div>
 
             <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
@@ -111,38 +144,5 @@
             </div>
         </div>
     </form>
-
-    <!-- Tarefas vinculadas -->
-    <div class="card mb-3 mt-3">
-        <div class="card-header">Tarefas vinculadas ({{ tarefas|length }})</div>
-        <ul class="list-group list-group-flush">
-            {% for tarefa in tarefas %}
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-                <a href="{% url 'gtd_tarefa_listar' %}?documento={{ documento.pk }}">{{ tarefa.titulo }}</a>
-                <span class="badge {% if tarefa.atrasada %}bg-danger{% else %}bg-secondary{% endif %}">
-                    {{ tarefa.get_status_display }}{% if tarefa.atrasada %} · atrasada{% endif %}
-                </span>
-            </li>
-            {% empty %}
-            <li class="list-group-item text-muted">Nenhuma tarefa vinculada.</li>
-            {% endfor %}
-        </ul>
-    </div>
-
-    <!-- Histórico -->
-    <div class="card mb-3">
-        <div class="card-header">Histórico de operações</div>
-        <ul class="list-group list-group-flush">
-            {% for item in historico %}
-            <li class="list-group-item">
-                <strong>{{ item.get_operacao_display }}</strong> —
-                {{ item.dt_operacao|date:"d/m/Y H:i" }} por {{ item.usuario }}<br>
-                <small class="text-muted">{{ item.descricao }}</small>
-            </li>
-            {% empty %}
-            <li class="list-group-item text-muted">Sem operações registradas.</li>
-            {% endfor %}
-        </ul>
-    </div>
 </div>
 {% endblock %}

@@ -192,6 +192,18 @@
                 <!-- ASO -->
                 <td>
                     <div class="small">{{ funcionario.aso_situacao_rotulo }}</div>
+                    {% if funcionario.aso_com_anexo %}
+                    <div class="mt-1">
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='aso' objeto_id=funcionario.aso_com_anexo.pk %}"
+                           target="_blank" class="btn btn-outline-primary btn-sm" title="Abrir anexo do ASO em nova janela">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='aso' objeto_id=funcionario.aso_com_anexo.pk %}?download=1"
+                           class="btn btn-outline-secondary btn-sm" title="Baixar anexo do ASO">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </div>
+                    {% endif %}
                     {% if pode_editar %}
                     <div class="mt-1">
                         <button type="button" class="btn btn-outline-primary btn-sm" title="Agendar ASO"
@@ -220,16 +232,14 @@
                     {% with ficha=funcionario.ficha_registro %}
                     {% if ficha and ficha.anexo and funcionario.ficha_anexo_disponivel %}
                     <div class="small">Cadastrada ({{ ficha.data_registro|date:"d/m/Y" }})</div>
-                    {% with ficha_url=ficha.anexo|file_url %}
-                    {% if ficha_url %}
-                    <a href="{{ ficha_url }}" target="_blank" class="btn btn-outline-primary btn-sm"
-                        title="Visualizar ficha">
-                        <i class="fas fa-eye"></i>
+                    <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='ficha' objeto_id=ficha.pk %}"
+                       target="_blank" class="btn btn-outline-primary btn-sm" title="Abrir ficha em nova janela">
+                        <i class="fas fa-external-link-alt"></i>
                     </a>
-                    {% else %}
-                    <span class="text-muted small">Anexo indisponível</span>
-                    {% endif %}
-                    {% endwith %}
+                    <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='ficha' objeto_id=ficha.pk %}?download=1"
+                       class="btn btn-outline-secondary btn-sm" title="Baixar ficha">
+                        <i class="fas fa-download"></i>
+                    </a>
                     {% elif ficha and ficha.anexo %}
                     <div class="small">Cadastrada ({{ ficha.data_registro|date:"d/m/Y" }})</div>
                     <span class="text-muted small">Anexo indisponível</span>
@@ -268,6 +278,18 @@
                 <!-- Periódico -->
                 <td>
                     <div class="small">{{ funcionario.periodico_situacao_rotulo }}</div>
+                    {% if funcionario.periodico_com_anexo %}
+                    <div class="mt-1">
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='periodico' objeto_id=funcionario.periodico_com_anexo.pk %}"
+                           target="_blank" class="btn btn-outline-primary btn-sm" title="Abrir anexo do periódico em nova janela">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='periodico' objeto_id=funcionario.periodico_com_anexo.pk %}?download=1"
+                           class="btn btn-outline-secondary btn-sm" title="Baixar anexo do periódico">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </div>
+                    {% endif %}
                     {% if pode_editar %}
                     <div class="mt-1">
                         <button type="button" class="btn btn-outline-primary btn-sm" title="Agendar exame"
@@ -301,6 +323,18 @@
                         <span class="badge bg-danger">{{ funcionario.cursos_vencidos_qtde }} venc.</span>
                         {% endif %}
                     </div>
+                    {% if funcionario.curso_com_anexo %}
+                    <div class="mt-1">
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='curso' objeto_id=funcionario.curso_com_anexo.pk %}"
+                           target="_blank" class="btn btn-outline-primary btn-sm" title="Abrir certificado do curso em nova janela">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                        <a href="{% url 'gp_funcionario_anexo' pk=funcionario.pk tipo='curso' objeto_id=funcionario.curso_com_anexo.pk %}?download=1"
+                           class="btn btn-outline-secondary btn-sm" title="Baixar certificado do curso">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </div>
+                    {% endif %}
                     {% if pode_editar %}
                     <button type="button" class="btn btn-outline-secondary btn-sm mt-1" title="Registrar curso"
                         data-bs-toggle="modal" data-bs-target="#modal-curso"

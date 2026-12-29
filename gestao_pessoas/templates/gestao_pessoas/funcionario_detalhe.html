@@ -83,6 +83,74 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Documentos -->
+                <div class="card mb-3 mt-3">
+                    <div class="card-header">Documentos ({{ funcionario.documentos|length }})</div>
+                    <ul class="list-group list-group-flush">
+                        {% for documento in funcionario.documentos.all %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>{{ documento.tipo_documento }} — {{ documento.data_documento|date:"d/m/Y" }}</span>
+                            {% if documento.anexo_disponivel and documento.anexo_url_seguro %}
+                            <a href="{{ documento.anexo_url_seguro }}" target="_blank">ver</a>
+                            {% elif documento.anexo %}
+                            <span class="text-muted small">Anexo indisponível</span>
+                            {% else %}
+                            <span class="text-muted small">Sem anexo</span>
+                            {% endif %}
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">Nenhum documento.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">Cursos ({{ funcionario.cursos_funcionario.all|length }})</div>
+                    <ul class="list-group list-group-flush">
+                        {% for curso in funcionario.cursos_funcionario.select_related %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>{{ curso.curso }} — {{ curso.get_status_display }}
+                                {% if curso.vencido %}<span class="badge bg-danger">vencido</span>{% endif %}</span>
+                            <small>{{ curso.data_realizacao|date:"d/m/Y"|default:"—" }} a {{
+                                curso.data_validade|date:"d/m/Y"|default:"sem venc." }}</small>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">Nenhum curso registrado.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">Férias ({{ funcionario.ferias.all|length }})</div>
+                    <ul class="list-group list-group-flush">
+                        {% for ferias in funcionario.ferias.all %}
+                        <li class="list-group-item">
+                            {{ ferias.get_status_display }} — aquisitivo
+                            {{ ferias.periodo_aquisitivo_inicio|date:"d/m/Y" }} a {{ ferias.periodo_aquisitivo_final|date:"d/m/Y"
+                            }};
+                            gozados {{ ferias.dias_gozados }}/{{ ferias.dias_direito }}
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">Sem períodos de férias.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Histórico de operações</div>
+                    <ul class="list-group list-group-flush">
+                        {% for item in historico %}
+                        <li class="list-group-item">
+                            <strong>{{ item.get_operacao_display }}</strong> —
+                            {{ item.dt_operacao|date:"d/m/Y H:i" }} por {{ item.usuario }}<br>
+                            <small class="text-muted">{{ item.descricao }}</small>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">Sem operações registradas.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
             </div>
 
             <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
@@ -90,73 +158,5 @@
             </div>
         </div>
     </form>
-
-    <!-- Documentos -->
-    <div class="card mb-3">
-        <div class="card-header">Documentos ({{ funcionario.documentos|length }})</div>
-        <ul class="list-group list-group-flush">
-            {% for documento in funcionario.documentos.all %}
-            <li class="list-group-item d-flex justify-content-between">
-                <span>{{ documento.tipo_documento }} — {{ documento.data_documento|date:"d/m/Y" }}</span>
-                {% if documento.anexo_disponivel and documento.anexo_url_seguro %}
-                <a href="{{ documento.anexo_url_seguro }}" target="_blank">ver</a>
-                {% elif documento.anexo %}
-                <span class="text-muted small">Anexo indisponível</span>
-                {% else %}
-                <span class="text-muted small">Sem anexo</span>
-                {% endif %}
-            </li>
-            {% empty %}
-            <li class="list-group-item text-muted">Nenhum documento.</li>
-            {% endfor %}
-        </ul>
-    </div>
-
-    <div class="card mb-3">
-        <div class="card-header">Cursos ({{ funcionario.cursos_funcionario.all|length }})</div>
-        <ul class="list-group list-group-flush">
-            {% for curso in funcionario.cursos_funcionario.select_related %}
-            <li class="list-group-item d-flex justify-content-between">
-                <span>{{ curso.curso }} — {{ curso.get_status_display }}
-                    {% if curso.vencido %}<span class="badge bg-danger">vencido</span>{% endif %}</span>
-                <small>{{ curso.data_realizacao|date:"d/m/Y"|default:"—" }} a {{
-                    curso.data_validade|date:"d/m/Y"|default:"sem venc." }}</small>
-            </li>
-            {% empty %}
-            <li class="list-group-item text-muted">Nenhum curso registrado.</li>
-            {% endfor %}
-        </ul>
-    </div>
-
-    <div class="card mb-3">
-        <div class="card-header">Férias ({{ funcionario.ferias.all|length }})</div>
-        <ul class="list-group list-group-flush">
-            {% for ferias in funcionario.ferias.all %}
-            <li class="list-group-item">
-                {{ ferias.get_status_display }} — aquisitivo
-                {{ ferias.periodo_aquisitivo_inicio|date:"d/m/Y" }} a {{ ferias.periodo_aquisitivo_final|date:"d/m/Y"
-                }};
-                gozados {{ ferias.dias_gozados }}/{{ ferias.dias_direito }}
-            </li>
-            {% empty %}
-            <li class="list-group-item text-muted">Sem períodos de férias.</li>
-            {% endfor %}
-        </ul>
-    </div>
-
-    <div class="card">
-        <div class="card-header">Histórico de operações</div>
-        <ul class="list-group list-group-flush">
-            {% for item in historico %}
-            <li class="list-group-item">
-                <strong>{{ item.get_operacao_display }}</strong> —
-                {{ item.dt_operacao|date:"d/m/Y H:i" }} por {{ item.usuario }}<br>
-                <small class="text-muted">{{ item.descricao }}</small>
-            </li>
-            {% empty %}
-            <li class="list-group-item text-muted">Sem operações registradas.</li>
-            {% endfor %}
-        </ul>
-    </div>
 </div>
 {% endblock %}

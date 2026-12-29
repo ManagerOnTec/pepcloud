@@ -228,13 +228,19 @@ class Funcionario(models.Model):
     # ------------------------------------------------------------------
     # Listas em HTML seguro (escapado) para os modais informativos
     # ------------------------------------------------------------------
-    def _html_lista(self, linhas):
+    def _html_lista(self, linhas, seguro=False):
         from django.utils.html import escape
+        from django.utils.safestring import mark_safe
         if not linhas:
             return '<p class="text-muted">Nenhum registro.</p>'
-        return '<ul class="list-group">' + ''.join(
-            f'<li class="list-group-item">{escape(linha)}</li>'
-            for linha in linhas) + '</ul>'
+        itens = []
+        for linha in linhas:
+            if seguro:
+                itens.append(f'<li class="list-group-item">{linha}</li>')
+            else:
+                itens.append(
+                    f'<li class="list-group-item">{escape(linha)}</li>')
+        return '<ul class="list-group">' + ''.join(itens) + '</ul>'
 
     @staticmethod
     def _url_anexo(anexo):
@@ -248,47 +254,71 @@ class Funcionario(models.Model):
 
     @property
     def documentos_html(self):
+        from django.urls import reverse
+        from django.utils.html import escape
+
         def linha(d):
-            url = self._url_anexo(d.anexo)
-            if url:
-                return (f'{d.tipo_documento} — dt. {d.data_documento:%d/%m/%Y} — '
-                        f'<a href="{url}" target="_blank">'
-                        f'{d.descricao or "abrir"}</a>')
-            return (f'{d.tipo_documento} — dt. '
-                    f'{d.data_documento:%d/%m/%Y} — sem anexo')
-        return self._html_lista(linha(d) for d in self.documentos_lista)
+            rotulo = escape(f'{d.tipo_documento} — dt. '
+                            f'{d.data_documento:%d/%m/%Y}')
+            if not d.anexo:
+                return f'{rotulo} — sem anexo'
+            url_abrir = reverse('gp_documento_anexo',
+                               args=[self.pk, d.pk])
+            url_baixar = f'{url_abrir}?download=1'
+            return (f'{rotulo} — '
+                    f'<a href="{url_abrir}" target="_blank">abrir</a> '
+                    f'<a href="{url_baixar}">baixar</a>')
+        return self._html_lista(
+            (linha(d) for d in self.documentos.all()), seguro=True)
 
     @property
     def aso_html(self):
+        from django.urls import reverse
+        from django.utils.html import escape
+
         def linha(a):
-            url = self._url_anexo(a.anexo)
-            texto = (f'{a.get_tipo_exame_display()} — {a.get_status_display()}'
-                     + (f' agend. {a.data_agendamento:%d/%m/%Y}'
-                        if a.data_agendamento else '')
-                     + (f' realiz. {a.data_realizacao:%d/%m/%Y}'
-                        if a.data_realizacao else '')
-                     + (f' válid. {a.data_validade:%d/%m/%Y}'
-                        if a.data_validade else ''))
-            if url:
-                texto += f' — <a href="{url}" target="_blank">ver ASO</a>'
-            return texto
-        return self._html_lista(linha(a) for a in self.aso_lista)
+            rotulo = escape(
+                f'{a.get_tipo_exame_display()} — {a.get_status_display()}'
+                + (f' agend. {a.data_agendamento:%d/%m/%Y}'
+                   if a.data_agendamento else '')
+                + (f' realiz. {a.data_realizacao:%d/%m/%Y}'
+                   if a.data_realizacao else '')
+                + (f' válid. {a.data_validade:%d/%m/%Y}'
+                   if a.data_validade else ''))
+            if not a.anexo:
+                return rotulo
+            url_abrir = reverse('gp_funcionario_anexo',
+                               args=[self.pk, 'aso', a.pk])
+            return (f'{rotulo} — '
+                    f'<a href="{url_abrir}" target="_blank">abrir</a> '
+                    f'<a href="{url_abrir}?download=1">baixar</a>')
+        lista = getattr(self, 'aso_lista', None) or self.asos.all()
+        return self._html_lista((linha(a) for a in lista), seguro=True)
 
     @property
     def periodico_html(self):
+        from django.urls import reverse
+        from django.utils.html import escape
+
         def linha(e):
-            url = self._url_anexo(e.anexo)
-            texto = (f'{e.get_status_display()}'
-                     + (f' agend. {e.data_agendamento:%d/%m/%Y}'
-                        if e.data_agendamento else '')
-                     + (f' realiz. {e.data_realizacao:%d/%m/%Y}'
-                        if e.data_realizacao else '')
-                     + (f' próximo {e.data_proximo_exame:%d/%m/%Y}'
-                        if e.data_proximo_exame else ''))
-            if url:
-                texto += f' — <a href="{url}" target="_blank">ver resultado</a>'
-            return texto
-        return self._html_lista(linha(e) for e in self.periodico_lista)
+            rotulo = escape(
+                f'{e.get_status_display()}'
+                + (f' agend. {e.data_agendamento:%d/%m/%Y}'
+                   if e.data_agendamento else '')
+                + (f' realiz. {e.data_realizacao:%d/%m/%Y}'
+                   if e.data_realizacao else '')
+                + (f' próximo {e.data_proximo_exame:%d/%m/%Y}'
+                   if e.data_proximo_exame else ''))
+            if not e.anexo:
+                return rotulo
+            url_abrir = reverse('gp_funcionario_anexo',
+                               args=[self.pk, 'periodico', e.pk])
+            return (f'{rotulo} — '
+                    f'<a href="{url_abrir}" target="_blank">abrir</a> '
+                    f'<a href="{url_abrir}?download=1">baixar</a>')
+        lista = (getattr(self, 'periodico_lista', None)
+                 or self.exames_periodicos.all())
+        return self._html_lista((linha(e) for e in lista), seguro=True)
 
     @property
     def ferias_html(self):

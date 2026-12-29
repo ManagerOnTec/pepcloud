@@ -304,13 +304,20 @@ class FuncionarioListView(
             funcionario.cursos_lista = funcionario.cursos_funcionario \
                 .select_related('curso')
             funcionario.ferias_lista = funcionario.ferias.all()
+            from dominios.utils import anexo_da_storage_disponivel
             ficha = funcionario.ficha_registro
             if ficha and ficha.anexo:
-                from dominios.utils import anexo_da_storage_disponivel
                 funcionario.ficha_anexo_disponivel = (
                     anexo_da_storage_disponivel(ficha.anexo))
             else:
                 funcionario.ficha_anexo_disponivel = False
+            funcionario.aso_com_anexo = next(
+                (a for a in funcionario.aso_lista if a.anexo), None)
+            funcionario.periodico_com_anexo = next(
+                (e for e in funcionario.periodico_lista if e.anexo), None)
+            funcionario.curso_com_anexo = next(
+                (c for c in funcionario.cursos_lista
+                 if c.anexo_certificado), None)
         # KPIs sobre o queryset NÃO paginado (o paginado é uma slice).
         context['kpis'] = _kpis_funcionarios(
             self.request, self.get_queryset())
@@ -546,6 +553,78 @@ class DocumentoFuncionarioView(
             return _retorno(request)
         messages.success(request, 'Documento anexado com sucesso.')
         return _retorno(request)
+
+
+class DocumentoAnexoView(
+        LoginRequiredMixin, CustomPermissionRequiredMixin,
+        FilterObjectsByEstabelecimentoMixin, LiberacaoGPmixin, View):
+    """Serve o anexo de um documento do funcionário direto pelo storage."""
+
+    permission_required = 'gestao_pessoas.view_funcionario'
+    acao_gp = 'ver'
+
+    def get(self, request, pk, documento_id):
+        from django.http import FileResponse, Http404
+        from dominios.utils import abrir_anexo_seguro
+        funcionario = _funcionario(request, pk)
+        documento = get_object_or_404(
+            DocumentoFuncionario, pk=documento_id, funcionario=funcionario)
+        campo = documento.anexo
+        if not campo or not campo.name:
+            raise Http404('Anexo inexistente.')
+        try:
+            arquivo = abrir_anexo_seguro(campo)
+            if not arquivo:
+                raise Http404('Anexo indisponível no armazenamento.')
+            download = request.GET.get('download') == '1'
+            return FileResponse(
+                arquivo, as_attachment=download,
+                filename=campo.name.rsplit('/', 1)[-1])
+        except Http404:
+            raise
+        except Exception:
+            raise Http404('Anexo indisponível no armazenamento.')
+
+
+class FuncionarioAnexoView(
+        LoginRequiredMixin, CustomPermissionRequiredMixin,
+        FilterObjectsByEstabelecimentoMixin, LiberacaoGPmixin, View):
+    """Serve anexos de ASO, ficha, periódico e certificado de curso."""
+
+    permission_required = 'gestao_pessoas.view_funcionario'
+    acao_gp = 'ver'
+    MAPA = {
+        'aso': (ASO, 'anexo'),
+        'ficha': (FichaRegistro, 'anexo'),
+        'periodico': (ExamePeriodico, 'anexo'),
+        'curso': (CursoFuncionario, 'anexo_certificado'),
+    }
+
+    def get(self, request, pk, tipo, objeto_id):
+        from django.http import FileResponse, Http404
+        from dominios.utils import abrir_anexo_seguro
+        info = self.MAPA.get(tipo)
+        if not info:
+            raise Http404('Anexo inexistente.')
+        model, campo_nome = info
+        funcionario = _funcionario(request, pk)
+        objeto = get_object_or_404(
+            model, pk=objeto_id, funcionario=funcionario)
+        campo = getattr(objeto, campo_nome, None)
+        if not campo or not campo.name:
+            raise Http404('Anexo inexistente.')
+        try:
+            arquivo = abrir_anexo_seguro(campo)
+            if not arquivo:
+                raise Http404('Anexo indisponível no armazenamento.')
+            download = request.GET.get('download') == '1'
+            return FileResponse(
+                arquivo, as_attachment=download,
+                filename=campo.name.rsplit('/', 1)[-1])
+        except Http404:
+            raise
+        except Exception:
+            raise Http404('Anexo indisponível no armazenamento.')
 
 
 class DocumentoExcluirView(
