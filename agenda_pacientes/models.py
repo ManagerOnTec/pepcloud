@@ -136,9 +136,9 @@ class AgendaPaciente(models.Model):
     efetuado = models.CharField(
         max_length=1, choices=sn_choices, default='N', verbose_name='Efetuado')
     dt_efetuado = models.DateTimeField(
-        blank=True, null=True, verbose_name='Data da Realização')
-    data_execucao = models.DateTimeField(
-        blank=True, null=True, verbose_name='Data da Execução')
+        blank=True, null=True, verbose_name='Data da Realização',
+        help_text='Data em que o agendamento foi cumprido (execução). '
+                  'Obrigatória quando o agendamento estiver efetuado.')
     observacao_execucao = models.TextField(
         blank=True, null=False, verbose_name='Anotação da Execução',
         help_text='Obrigatória quando o agendamento estiver efetuado.')
@@ -297,24 +297,38 @@ class AgendaPaciente(models.Model):
                 'Informe o link da videochamada ou do WhatsApp '
                 'para o atendimento online.')
         if self.efetuado == 'S' and not self.dt_efetuado:
-            self.dt_efetuado = timezone.now()
+            errors['dt_efetuado'] = (
+                'Informe a data de realização do agendamento.')
         if errors:
             raise ValidationError(errors)
 
+    @property
+    def data_execucao(self):
+        """Compatibilidade: data de execução é a própria `dt_efetuado`."""
+        return self.dt_efetuado
+
+    @property
+    def realizada(self):
+        """Agenda cumprida (efetuada) e com data de realização registrada."""
+        return self.efetuado == 'S' and bool(self.dt_efetuado)
+
     def save(self, *args, **kwargs):
-        if self.efetuado == 'S' and not self.dt_efetuado:
-            self.dt_efetuado = timezone.now()
         self.full_clean()
         super().save(*args, **kwargs)
 
     # ------------------------------------------------------------------
     # Execução espelhada: agenda ↔ exame
     # ------------------------------------------------------------------
-    def efetuar(self, usuario=None, desfazer=False, observacao_execucao=None):
-        """Marca ou desfaz a execução da agenda sem criar resultado clínico."""
+    def efetuar(self, usuario=None, desfazer=False, observacao_execucao=None,
+                dt_efetuado=None):
+        """Marca ou desfaz a execução da agenda sem criar resultado clínico.
+
+        `dt_efetuado` (datetime) permite informar a data/hora da realização
+        pelo modal “Executar agenda”; quando omitida usa o momento atual.
+        """
         self.efetuado = 'N' if desfazer else 'S'
-        self.dt_efetuado = None if desfazer else timezone.now()
-        self.data_execucao = self.dt_efetuado
+        self.dt_efetuado = None if desfazer else (
+            dt_efetuado or timezone.now())
         if desfazer:
             self.observacao_execucao = ''
         elif observacao_execucao is not None:
@@ -323,7 +337,7 @@ class AgendaPaciente(models.Model):
             self.us_atualizacao = usuario
             self.dt_atualizacao = timezone.now()
         self.save(update_fields=[
-            'efetuado', 'dt_efetuado', 'data_execucao',
+            'efetuado', 'dt_efetuado',
             'observacao_execucao', 'us_atualizacao', 'dt_atualizacao'])
         return self
 

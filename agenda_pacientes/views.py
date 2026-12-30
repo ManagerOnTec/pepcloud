@@ -621,6 +621,28 @@ class AgendaPacienteEfetuarView(
         'estabelecimento. Solicite a liberação em Admin > Parâmetros da '
         'Agenda.')
 
+    @staticmethod
+    def _ler_data_execucao(request):
+        """Data/hora de execução informada no modal (opcional).
+
+        Aceita `data_execucao` (input datetime-local, ex. 2026-01-31T14:30)
+        ou `dt_efetuado` (date/datetime). Semvalor → None (o model usa agora).
+        """
+        from datetime import datetime as _dt
+        valor = (request.POST.get('data_execucao')
+                 or request.POST.get('dt_efetuado') or '').strip()
+        if not valor:
+            return None
+        for formato in ('%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M', '%Y-%m-%d'):
+            try:
+                dt = _dt.strptime(valor, formato)
+            except ValueError:
+                continue
+            if timezone.is_naive(dt):
+                dt = timezone.make_aware(dt)
+            return dt
+        return None
+
     def post(self, request, pk):
         agenda = get_object_or_404(
             AgendaPaciente,
@@ -638,11 +660,19 @@ class AgendaPacienteEfetuarView(
 
         observacao_execucao = (
             request.POST.get('observacao_execucao') or '').strip()
+        dt_efetuado = self._ler_data_execucao(request)
+        if not dt_efetuado:
+            messages.warning(
+                request,
+                'Informe a data e hora de realização do agendamento.')
+            return redirect(request.META.get('HTTP_REFERER')
+                            or reverse('agendapaciente_listar'))
         try:
             with transaction.atomic():
                 agenda.efetuar(
                     usuario=request.user,
                     observacao_execucao=observacao_execucao,
+                    dt_efetuado=dt_efetuado,
                 )
         except ValidationError as erro:
             messages.warning(

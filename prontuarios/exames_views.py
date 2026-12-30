@@ -593,6 +593,25 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
     form_class = ExameUpdateForm
     template_name = 'prontuarios/exame_editar.html'
 
+    MENSAGEM_AGENDA_NAO_EXECUTADA = (
+        'O agendamento deste exame ainda não foi executado. Para liberar '
+        'a inclusão de resultados e laudo/anexos, primeiro agende e '
+        'execute o agendamento na Agenda de Pacientes.'
+    )
+
+    def _agenda_executada(self):
+        from agenda_pacientes.models import AgendaPaciente
+        if not hasattr(self, '_agenda_executada_cache'):
+            self._agenda_executada_cache = AgendaPaciente.objects.filter(
+                exame_id=self.object.pk,
+                estabelecimento_id=self.request.session.get(
+                    'estabelecimento_id'),
+                atendimento_id=self.object.atendimento_id,
+                status='A',
+                efetuado='S',
+            ).exists()
+        return self._agenda_executada_cache
+
     def get_resultados_formset(self):
         if not hasattr(self, '_resultados_formset'):
             kwargs = {
@@ -604,7 +623,14 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
                     'data': self.request.POST,
                     'files': self.request.FILES,
                 })
-            self._resultados_formset = ResultadoExameFormSet(**kwargs)
+            formset = ResultadoExameFormSet(**kwargs)
+            # Sem agendamento executado os resultados/anexos não são
+            # editáveis (os campos ficam somente leitura na tela).
+            if formset.forms and not self._agenda_executada():
+                for resultado_form in formset.forms:
+                    for campo in resultado_form.fields.values():
+                        campo.widget.attrs['disabled'] = True
+            self._resultados_formset = formset
         return self._resultados_formset
 
     def get_success_url(self):
@@ -612,6 +638,10 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context['agenda_executada'] = self._agenda_executada()
+        context['bloqueio_resultado_msg'] = (
+            None if context['agenda_executada']
+            else self.MENSAGEM_AGENDA_NAO_EXECUTADA)
         context['resultado_formset'] = self.get_resultados_formset()
         atendimento = self.object.atendimento
         pessoa = atendimento.pessoa if atendimento else None
@@ -629,6 +659,9 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
         
         return context
     def form_valid(self, form):
+        if not self._agenda_executada():
+            form.add_error(None, self.MENSAGEM_AGENDA_NAO_EXECUTADA)
+            return self.form_invalid(form)
         resultado_formset = self.get_resultados_formset()
         if not resultado_formset.is_valid():
             return self.form_invalid(form)

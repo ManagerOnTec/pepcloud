@@ -106,7 +106,7 @@ class AgendaPacienteAdmin(AdminEstabelecimentoPadraoMixin, BaseAgendaAdmin):
             'fields': ('link_videochamada', 'link_whatsapp', 'observacao'),
         }),
         ('Execução', {
-            'fields': ('efetuado', 'dt_efetuado', 'data_execucao',
+            'fields': ('efetuado', 'dt_efetuado',
                        'observacao_execucao'),
         }),
         ('Controle', {

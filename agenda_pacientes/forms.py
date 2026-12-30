@@ -227,6 +227,11 @@ class AgendaPacienteForm(forms.ModelForm):
         exame = dados.get('exame')
         atendimento = dados.get('atendimento')
 
+        # Efetuado exige a data de realização (execução) e a anotação.
+        if dados.get('efetuado') == 'S' and not dados.get('dt_efetuado'):
+            raise ValidationError({
+                'dt_efetuado': 'Informe a data de realização do agendamento.'})
+
         # Sempre validar o TIPO.
         if not tipo:
             raise ValidationError(

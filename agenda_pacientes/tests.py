@@ -131,7 +131,8 @@ class AgendaPacienteEfetuarViewTests(SimpleTestCase):
         usuario = SimpleNamespace(is_authenticated=True)
         request = RequestFactory().post(
             '/agenda/agenda_efetuar/1/',
-            {'observacao_execucao': '  Atendimento concluído.  '},
+            {'observacao_execucao': '  Atendimento concluído.  ',
+             'dt_efetuado': '2026-11-24T10:30'},
         )
         request.user = usuario
         request.session = {'estabelecimento_id': 3}
@@ -149,6 +150,7 @@ class AgendaPacienteEfetuarViewTests(SimpleTestCase):
         agenda.efetuar.assert_called_once_with(
             usuario=usuario,
             observacao_execucao='Atendimento concluído.',
+            dt_efetuado=timezone.make_aware(datetime(2026, 11, 24, 10, 30)),
         )
         self.assertEqual(response.status_code, 302)
 

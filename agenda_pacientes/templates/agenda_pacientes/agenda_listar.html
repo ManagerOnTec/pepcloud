@@ -110,10 +110,10 @@
                     <i class="fas fa-comment-alt me-1"></i>Obs Agenda
                 </th>
                 <th scope="col" class="col-efetuado">
-                    <i class="fas fa-calendar-check me-1"></i>Efetuado
+                    <i class="fas fa-calendar-check me-1"></i>Status da agenda
                 </th>
-                <th scope="col"><i class="far fa-calendar-alt me-1"></i>Data da execução</th>
-                <th scope="col">Status da agenda</th>
+                <th scope="col"><i class="far fa-calendar-alt me-1"></i>Data de realização</th>
+                <th scope="col">Status</th>
                 <th scope="col">Registrado em</th>
                 <th scope="col">Registrado por</th>
             </tr>
@@ -132,6 +132,16 @@
                            class="btn btn-outline-warning btn-sm listing-action-btn">
                             <i class="fas fa-edit"></i>
                         </a>
+                        {% endif %}
+                        {% if pode_editar and agenda.efetuado != 'S' %}
+                        <button type="button"
+                                class="btn btn-outline-success btn-sm listing-action-btn"
+                                title="Executar agenda" aria-label="Executar agenda"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modal-efetuar-agenda"
+                                data-url="{% url 'agendapaciente_efetuar' pk=agenda.pk %}{% if querystring %}?{{ querystring }}{% endif %}">
+                            <i class="fas fa-calendar-check"></i>
+                        </button>
                         {% endif %}
                         {% if pode_excluir %}
                         <form method="post"
@@ -162,7 +172,7 @@
                 <td class="col-efetuado">
                     {% if agenda.efetuado == 'S' %}
                     <div class="d-flex flex-column align-items-center gap-1">
-                        <span class="badge bg-success">Sim</span>
+                        <span class="badge bg-success">Executado</span>
                         {% if agenda.observacao_execucao %}
                         <button type="button" class="btn btn-link btn-sm p-0"
                                 data-bs-toggle="modal"
@@ -178,17 +188,20 @@
                         {% endif %}
                     </div>
                     {% elif pode_editar %}
-                    <button type="button"
-                            data-bs-toggle="modal"
-                            data-bs-target="#modal-efetuar-agenda"
-                            data-url="{% url 'agendapaciente_efetuar' pk=agenda.pk %}{% if querystring %}?{{ querystring }}{% endif %}"
-                            title="Marcar como efetuado"
-                            aria-label="Marcar agendamento como efetuado"
-                            class="btn btn-outline-success btn-sm">
-                        <i class="far fa-square me-1"></i>Efetuar
-                    </button>
+                    <div class="d-flex flex-column align-items-center gap-1">
+                        <span class="badge bg-warning text-dark">Não executado</span>
+                        <button type="button"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modal-efetuar-agenda"
+                                data-url="{% url 'agendapaciente_efetuar' pk=agenda.pk %}{% if querystring %}?{{ querystring }}{% endif %}"
+                                title="Executar agenda"
+                                aria-label="Executar agenda"
+                                class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-calendar-check me-1"></i>Executar
+                        </button>
+                    </div>
                     {% else %}
-                    <span class="badge bg-secondary">Não</span>
+                    <span class="badge bg-warning text-dark">Não executado</span>
                     {% endif %}
                 </td>
                 <td>{{ agenda.dt_efetuado|date:"d/m/Y H:i"|default:"-" }}</td>
@@ -219,6 +232,11 @@
                             data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
+                    <label for="data-execucao-agenda" class="form-label">
+                        Data e hora de realização
+                    </label>
+                    <input type="datetime-local" id="data-execucao-agenda"
+                           name="dt_efetuado" class="form-control mb-3" required>
                     <label for="anotacao-execucao-agenda" class="form-label">
                         Anotação da execução
                     </label>
@@ -445,12 +463,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const efetuarModal = document.getElementById('modal-efetuar-agenda');
     const efetuarForm = document.getElementById('form-efetuar-agenda');
     const anotacaoInput = document.getElementById('anotacao-execucao-agenda');
+    const dataExecucaoInput = document.getElementById('data-execucao-agenda');
     if (efetuarModal && efetuarForm && anotacaoInput) {
         document.body.appendChild(efetuarModal);
         efetuarModal.addEventListener('show.bs.modal', function (event) {
             const botao = event.relatedTarget;
             efetuarForm.action = botao.dataset.url;
             anotacaoInput.value = '';
+            if (dataExecucaoInput) {
+                // Pré-preenche com o momento atual (horário local do navegador).
+                const agora = new Date();
+                const pad = function (n) { return String(n).padStart(2, '0'); };
+                dataExecucaoInput.value = `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}T${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
+            }
         });
     }
 

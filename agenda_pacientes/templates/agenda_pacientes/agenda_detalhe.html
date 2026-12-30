@@ -56,8 +56,8 @@
                             <div class="col-md-4">{{ form.dt_efetuado|as_crispy_field }}</div>
                             <div class="col-md-4">{{ form.status|as_crispy_field }}</div>
                             <div class="col-md-12">
-                                <label class="form-label">Data da Execução</label>
-                                <input class="form-control" value="{{ objeto.data_execucao|date:'d/m/Y H:i'|default:'-' }}" disabled>
+                                <label class="form-label">Data de Realização (execução)</label>
+                                <input class="form-control" value="{{ objeto.dt_efetuado|date:'d/m/Y H:i'|default:'-' }}" disabled>
                             </div>
                             <div class="col-md-12">{{ form.observacao_execucao|as_crispy_field }}</div>
                             <div class="col-md-6">
