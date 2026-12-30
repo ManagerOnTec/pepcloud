@@ -91,6 +91,11 @@
                     <i class="fas fa-triangle-exclamation me-2"></i>{{ bloqueio_resultado_msg }}
                 </div>
                 {% endif %}
+                {% if agenda_executada_msg %}
+                <div class="alert alert-info" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>{{ agenda_executada_msg }}
+                </div>
+                {% endif %}
                 {{ resultado_formset.non_form_errors }}
                 {% for resultado_form in resultado_formset %}
                 {% if bloqueio_resultado_msg %}{% else %}

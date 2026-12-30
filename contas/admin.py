@@ -114,8 +114,7 @@ class UserAdmin(DefaultUserAdmin):
         return ", " .join([g.estabelecimento for g in obj.perfil.estabelecimento.all()])
     estabelecimentos_perfil.short_description = 'Estabelecimentos'
 
-    default_password = "abc123++"  # Substitua pela senha padrão desejada
-    help_text = f'Recomendamos uso do primeiro nome.sobrenome para usuario. A senha padrão para novos usuários é: {default_password}, ela sera alterada no primeiro acesso!'
+    help_text = 'Recomendamos uso do primeiro nome.sobrenome para usuario. A nova senha será definida no primeiro acesso do usuário.'
 
     add_fieldsets = (
         (None, {

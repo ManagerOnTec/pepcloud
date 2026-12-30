@@ -11,6 +11,10 @@ from django.urls import reverse
 from django.contrib import admin
 from dominios.utils import HiddenPasswordInput
 
+# Senha padrão de novos usuários — definida somente no servidor e nunca
+# exibida em telas, mensagens ou templates.
+DEFAULT_USER_PASSWORD = "abc123++"
+
 
 class PerfilForm(forms.ModelForm):
     senha_certificado = forms.CharField(
@@ -87,16 +91,11 @@ class CustomUserCreationForm(UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        default_password = "abc123++"  # Substitua pela senha padrão desejada
         self.fields['email'].required = True
-        self.fields['password1'].widget.attrs.update({
-            'value': default_password,
-            'readonly': True
-        })
-        self.fields['password2'].widget.attrs.update({
-            'value': default_password,
-            'readonly': True
-        })
+        # Nunca exibir a senha padrão no formulário: a senha é definida
+        # internamente no save() e o usuário a troca no primeiro acesso.
+        self.fields.pop('password1', None)
+        self.fields.pop('password2', None)
 
     def clean_username(self):
         username = self.cleaned_data['username']
@@ -117,11 +116,11 @@ class CustomUserCreationForm(UserCreationForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        default_password = "abc123++"  # Substitua pela senha padrão desejada
-        user.set_password(default_password)
+        # Senha padrão definida apenas no servidor — nunca exibida na tela.
+        user.set_password(DEFAULT_USER_PASSWORD)
         if commit:
             user.save()
-        return user  # Adicione esta linha
+        return user
 
 
 class CustomUserChangeForm(UserChangeForm):

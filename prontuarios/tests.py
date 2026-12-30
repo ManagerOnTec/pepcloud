@@ -1565,10 +1565,13 @@ class ExamesProntuarioTests(SimpleTestCase):
         self.assertEqual(
             list(ExameFilter.Meta.fields),
             ['id', 'tipo_exame', 'dt_registro', 'data_resultado',
-             'us_registro', 'dt_atualizacao', 'us_atualizacao', 'status'],
+             'us_registro', 'dt_atualizacao', 'us_atualizacao', 'status',
+             'situacao_atendimento', 'tem_resultado'],
         )
         self.assertIn('data_resultado', ExameFilter.base_filters)
         self.assertIn('tipo_exame', ExameFilter.base_filters)
+        self.assertIn('situacao_atendimento', ExameFilter.base_filters)
+        self.assertIn('tem_resultado', ExameFilter.base_filters)
 
 
 class ExameAgendaModalTests(TestCase):
@@ -1980,6 +1983,7 @@ class ExameAgendaModalTests(TestCase):
         self._marcar_agendamento()
         agenda = AgendaPaciente.objects.get(exame=self.exame, status='A')
         agenda.efetuado = 'S'
+        agenda.dt_efetuado = timezone.now()
         agenda.observacao_execucao = 'Execução registrada pelo teste.'
         agenda.save()
 
@@ -1998,6 +2002,7 @@ class ExameAgendaModalTests(TestCase):
         self._marcar_agendamento()
         agenda = AgendaPaciente.objects.get(exame=self.exame, status='A')
         agenda.efetuado = 'S'
+        agenda.dt_efetuado = timezone.now()
         agenda.observacao_execucao = 'Execução registrada pelo teste.'
         agenda.save()
         conteudo_pdf = b'%PDF-1.4 teste'

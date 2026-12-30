@@ -57,13 +57,48 @@ class ExameFilter(django_filters.FilterSet):
     us_atualizacao = django_filters.ModelChoiceFilter(
         queryset=get_user_model().objects.all(), label='Atualizado por')
     status = django_filters.ChoiceFilter(choices=status_choices, label='Status')
+    situacao_atendimento = django_filters.ChoiceFilter(
+        method='filter_situacao_atendimento',
+        choices=(
+            ('internado', 'Internado (sem alta)'),
+            ('alta', 'Com alta'),
+        ),
+        label='Situação do atendimento',
+    )
+    tem_resultado = django_filters.ChoiceFilter(
+        method='filter_tem_resultado',
+        choices=(
+            ('sim', 'Com resultado'),
+            ('nao', 'Sem resultado'),
+        ),
+        label='Resultado do exame',
+    )
 
     class Meta:
         model = Exame
         fields = [
             'id', 'tipo_exame', 'dt_registro', 'data_resultado',
             'us_registro', 'dt_atualizacao', 'us_atualizacao', 'status',
+            'situacao_atendimento', 'tem_resultado',
         ]
+
+    def filter_situacao_atendimento(self, queryset, name, value):
+        if value == 'internado':
+            return queryset.filter(atendimento__dt_alta__isnull=True)
+        if value == 'alta':
+            return queryset.filter(atendimento__dt_alta__isnull=False)
+        return queryset
+
+    def filter_tem_resultado(self, queryset, name, value):
+        tem_resultado = queryset.model.objects.filter(
+            pk__in=queryset.values('pk'),
+            resultados__status='A',
+        )
+        if value == 'sim':
+            return queryset.filter(pk__in=tem_resultado.values('pk'))
+        if value == 'nao':
+            return queryset.exclude(pk__in=tem_resultado.values('pk'))
+        return queryset
 
     def filter_by_date(self, queryset, name, value):
         start_day = datetime.combine(value, datetime.min.time())
@@ -594,9 +629,14 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
     template_name = 'prontuarios/exame_editar.html'
 
     MENSAGEM_AGENDA_NAO_EXECUTADA = (
-        'O agendamento deste exame ainda não foi executado. Para liberar '
-        'a inclusão de resultados e laudo/anexos, primeiro agende e '
-        'execute o agendamento na Agenda de Pacientes.'
+        'O agendamento deste exame ainda não foi executado. A solicitação '
+        'pode ser editada normalmente; para liberar a inclusão de '
+        'resultados e laudo/anexos, primeiro agende e execute o '
+        'agendamento na Agenda de Pacientes.'
+    )
+    MENSAGEM_AGENDA_EXECUTADA = (
+        'Agendamento executado. Nesta tela, apenas os dados de '
+        'resultado/laudo podem ser alterados.'
     )
 
     def _agenda_executada(self):
@@ -624,9 +664,10 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
                     'files': self.request.FILES,
                 })
             formset = ResultadoExameFormSet(**kwargs)
-            # Sem agendamento executado os resultados/anexos não são
-            # editáveis (os campos ficam somente leitura na tela).
-            if formset.forms and not self._agenda_executada():
+            # A seção de resultados só é liberada depois da agenda executada.
+            # Sem execução, os campos vão desabilitados para não entrarem no
+            # POST; a solicitação continua editável.
+            if not self._agenda_executada():
                 for resultado_form in formset.forms:
                     for campo in resultado_form.fields.values():
                         campo.widget.attrs['disabled'] = True
@@ -636,12 +677,26 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
     def get_success_url(self):
         return reverse_lazy('exame_listar', kwargs={'atendimento_id': self.object.atendimento_id})
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        # Com a agenda executada, a solicitação fica travada e apenas a
+        # parte de RESULTADO (formset) pode ser editada. `disabled=True` no
+        # campo faz o Django preservar o valor atual (initial) no save.
+        if self.object and self.object.pk and self._agenda_executada():
+            for nome in ('tipo_exame', 'solicitacao', 'assinar', 'status'):
+                if nome in form.fields:
+                    form.fields[nome].disabled = True
+        return form
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['agenda_executada'] = self._agenda_executada()
         context['bloqueio_resultado_msg'] = (
             None if context['agenda_executada']
             else self.MENSAGEM_AGENDA_NAO_EXECUTADA)
+        context['agenda_executada_msg'] = (
+            self.MENSAGEM_AGENDA_EXECUTADA
+            if context['agenda_executada'] else None)
         context['resultado_formset'] = self.get_resultados_formset()
         atendimento = self.object.atendimento
         pessoa = atendimento.pessoa if atendimento else None
@@ -659,11 +714,12 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
         
         return context
     def form_valid(self, form):
-        if not self._agenda_executada():
-            form.add_error(None, self.MENSAGEM_AGENDA_NAO_EXECUTADA)
-            return self.form_invalid(form)
+        # A solicitação (tipo, texto, assinatura, status) é sempre editável.
+        # Sem agenda executada, apenas o formset de resultados/anexos é
+        # ignorado; com agenda executada, ele é validado e salvo.
+        agenda_executada = self._agenda_executada()
         resultado_formset = self.get_resultados_formset()
-        if not resultado_formset.is_valid():
+        if agenda_executada and resultado_formset.is_valid() is False:
             return self.form_invalid(form)
 
         try:
@@ -673,8 +729,18 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
                 self.object.dt_atualizacao = timezone.now()
                 self.object.full_clean()
                 self.object.save()
-                salvar_resultados_exame(
-                    self.object, resultado_formset, self.request.user)
+                if agenda_executada and resultado_formset is not None:
+                    salvar_resultados_exame(
+                        self.object, resultado_formset, self.request.user)
+                    messages.success(
+                        self.request,
+                        'Resultado/laudo atualizado com sucesso. A solicitação '
+                        'permaneceu inalterada (agendamento já executado).')
+                else:
+                    messages.success(
+                        self.request,
+                        'Solicitação do exame atualizada. Resultados/laudos '
+                        'permanecem bloqueados até executar o agendamento.')
                 from admin_relatorios.models import Relatorio
                 from django.contrib.contenttypes.models import ContentType
                 Relatorio.objects.filter(content_type=ContentType.objects.get_for_model(self.object), object_id=self.object.pk, status='A').update(status='I')
@@ -683,7 +749,6 @@ class ExameUpdateView(LoginRequiredMixin, UserIsCreatorMixin, CustomPermissionRe
         except Exception as exc:
             form.add_error(None, f'Não foi possível atualizar o exame e gerar o relatório: {exc}')
             return self.form_invalid(form)
-        messages.success(self.request, 'Exame atualizado com sucesso.')
         return redirect(self.get_success_url())
 
 
